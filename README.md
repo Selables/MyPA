@@ -31,6 +31,21 @@ encrypted Personal Vault for passwords, identity documents, financial records an
 | Storage, Recycle Bin | Quota, usage by type, largest files, clean-up; deleted items kept for a configurable retention period. |
 | Profile, Security & Privacy, Settings | Profile photo and regional formats, password change, email verification, two-step verification (TOTP), app and vault lock timers, vault key management, security log, data export, account deletion. |
 
+## Install as an app (desktop and phone)
+
+MY P.A. installs straight from the browser. There is no separate download: the installed app is
+the same private site in its own window, with its own icon, and it updates itself.
+
+| Device | How |
+|---|---|
+| Windows, Mac, Linux — Chrome or Edge | Click **Install app** in the top bar (or Settings → General), or the install icon in the address bar. MY P.A. gets its own window plus desktop, Start menu/Dock and taskbar icons. Right-click the taskbar icon for shortcuts to Schedule, Activities, Vault and Search. |
+| Mac — Safari | File → **Add to Dock**. |
+| Android — Chrome | **Install app** button, or ⋮ menu → **Install app**. |
+| iPhone / iPad — Safari | Share → **Add to Home Screen**. |
+
+The app needs an internet connection: nothing is cached on the device, so no personal data is
+left behind in offline storage.
+
 ## Quick start (local)
 
 No build tools are needed. Any static web server works:
@@ -60,7 +75,7 @@ firestore.rules          database security rules (publish in the Firebase consol
 assets/css/app.css       design system and layout (light and dark)
 assets/js/config.js      Firebase web config and app limits
 assets/js/app.js         router, shell, sign-in state, lock screen, notifications
-assets/js/core/          firebase, store, crypto (vault), files, reminders, audit, bin, time, ui, utils, zip
+assets/js/core/          firebase, store, crypto (vault), files, reminders, audit, bin, install, time, ui, utils, zip
 assets/js/pages/         one module per screen
 tests/                   unit tests and rule tests
 ```

@@ -88,6 +88,14 @@ Collections: `schedules`, `activities`, `meetings`, `contacts`, `memories`, `rem
 `reason`, `version`, `bytes`, `status` are kept from `meta`, so secret values cannot be logged by
 mistake. `loadAudit(max)` reads recent entries. `AUDIT_LABELS` maps action codes to text.
 
+## `install.js` — install as an app
+
+`initInstall()` (called at start-up) keeps the browser's `beforeinstallprompt` event;
+`promptInstall()` opens the browser's install dialog or, where browsers have none (Safari,
+Firefox), `showInstallHelp()` with platform-specific steps; `isInstalled()`, `canPrompt()`,
+`installAvailable()`, `platform()`, `onInstallChange(cb)`, and `mountInstallButton(el, opts)`
+which keeps an "Install app" button in sync.
+
 ## `bin.js` — recycle bin
 
 `binItems()`, `restoreItem(col, id)`, `purgeItem(col, id)`, `emptyBin(items)`,

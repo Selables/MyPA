@@ -12,6 +12,7 @@ import { html, raw, mount, $, $$, formatBytes, pct } from './core/utils.js';
 import { icon } from './core/icons.js';
 import { toast, toastError, avatar, progressBar, dialogOpen } from './core/ui.js';
 import { setTimePrefs, fmtRelative, deviceTz } from './core/time.js';
+import { initInstall, mountInstallButton, promptInstall, isInstalled } from './core/install.js';
 
 const appEl = document.getElementById('app');
 
@@ -84,6 +85,7 @@ function applyPrefs() {
 // ---------- app state ----------
 let currentUser = null;
 let shellMounted = false;
+let unsubInstallTop = null;
 let pageCleanup = [];
 let routeToken = 0;
 let unsubs = [];
@@ -97,6 +99,7 @@ function displayName() {
 
 // ---------- boot ----------
 async function boot() {
+  initInstall();
   if ('serviceWorker' in navigator && location.protocol !== 'file:') {
     navigator.serviceWorker.register('sw.js').catch((e) => console.info('service worker not registered', e.message));
     navigator.serviceWorker.addEventListener('message', (e) => {
@@ -275,6 +278,7 @@ function mountShell() {
           <button class="icon-btn menu-toggle" data-menu aria-label="Open navigation">${icon('menu')}</button>
           <button class="search-trigger" data-search>${icon('search')}<span>Search everything…</span><span class="kbd">Ctrl K</span></button>
           <div class="grow"></div>
+          <div data-install-top></div>
           <button class="icon-btn" data-theme-toggle aria-label="Toggle dark mode">${icon('moon')}</button>
           <div class="menu-wrap" data-bell-wrap>
             <button class="icon-btn" data-bell aria-label="Notifications">${icon('bell')}<span class="dot hidden" data-bell-count></span></button>
@@ -299,6 +303,8 @@ function mountShell() {
     try { await store.savePrefs({ theme: next }); } catch (e) { toastError(e); }
   };
   $('[data-bell]').onclick = (e) => { e.stopPropagation(); toggleBell(); };
+  if (unsubInstallTop) unsubInstallTop();
+  unsubInstallTop = mountInstallButton($('[data-install-top]'), { cls: 'btn btn-sm btn-soft', iconOnlySmall: true });
   renderSidebarUser();
   renderTopbarUser();
   renderStorageMini();
@@ -332,11 +338,14 @@ function renderTopbarUser() {
       <a href="#/security">${icon('shieldCheck')}Security & Privacy</a>
       <a href="#/settings">${icon('settings')}Settings</a>
       ${vault.isUnlocked() ? html`<button type="button" data-lock-vault>${icon('lock')}Lock vault now</button>` : ''}
+      ${isInstalled() ? '' : html`<button type="button" data-install-menu>${icon('download')}Install app</button>`}
       <hr>
       <button type="button" class="danger" data-signout2>${icon('logout')}Sign out</button>
     </div>`);
   const lockBtn = wrap.querySelector('[data-lock-vault]');
   if (lockBtn) lockBtn.onclick = () => { vault.lock('manual'); toast('Vault locked.', 'success'); };
+  const installBtn = wrap.querySelector('[data-install-menu]');
+  if (installBtn) installBtn.onclick = () => promptInstall();
   wrap.querySelector('[data-signout2]').onclick = () => signOut();
 }
 

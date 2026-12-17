@@ -7,6 +7,7 @@ import * as engine from '../core/reminders.js';
 import { auth, A, F, db } from '../core/firebase.js';
 import { audit } from '../core/audit.js';
 import { zip } from '../core/zip.js';
+import * as install from '../core/install.js';
 import { html, raw, mount, downloadBlob, formatBytes, safeFilename } from '../core/utils.js';
 import { icon } from '../core/icons.js';
 import { field, toast, toastError, setBusy, confirmDialog, formModal, openModal } from '../core/ui.js';
@@ -68,9 +69,11 @@ export async function render(ctx) {
       <div class="form-row">${field({ label: 'Default reminder for new schedule items', name: 'defaultReminderMinutes', type: 'select', value: String(p.defaultReminderMinutes ?? APP.defaults.defaultReminderMinutes), options: [{ value: '-1', label: 'No reminder' }, ...reminderOptions()] })}
         ${field({ label: 'Warn me before an activity deadline', name: 'activityLeadMinutes', type: 'select', value: String(p.activityLeadMinutes ?? APP.defaults.activityLeadMinutes), options: [{ value: '0', label: 'Only when overdue' }, { value: '60', label: '1 hour before' }, { value: '180', label: '3 hours before' }, { value: '1440', label: '1 day before' }, { value: '2880', label: '2 days before' }, { value: '10080', label: '1 week before' }] })}</div>
       <p class="faint small">Date and time formats and your time zone are in <a href="#/profile">Profile</a>. Choose dashboard panels from the <a href="#/dashboard">dashboard</a> (Customize). Locking options are in <a href="#/security">Security & Privacy</a>.</p>
-      <div class="form-actions"><button class="btn btn-primary" type="submit">Save</button></div></form>`);
+      <div class="form-actions"><button class="btn btn-primary" type="submit">Save</button></div></form>
+      <div class="card pad mt-3" data-install-card></div>`);
     const form = body.querySelector('[data-form]');
     form.theme.addEventListener('change', () => applyTheme(form.theme.value));
+    drawInstallCard(body.querySelector('[data-install-card]'));
     saveForm(form, (f) => ({ theme: ['system', 'light', 'dark'].includes(f.theme.value) ? f.theme.value : 'system', defaultReminderMinutes: Number(f.defaultReminderMinutes.value), activityLeadMinutes: Number(f.activityLeadMinutes.value) }));
   }
 
@@ -166,6 +169,38 @@ export async function render(ctx) {
     body.querySelector('[data-delete]').onclick = () => deleteAccount().catch(toastError);
   }
 
+  draw();
+}
+
+// ---------- install as an app ----------
+
+function drawInstallCard(el) {
+  if (!el) return;
+  const address = location.origin + location.pathname;
+  const draw = () => {
+    if (!el.isConnected) { unsub(); return; }
+    const installed = install.isInstalled();
+    mount(el, html`<h3>${icon('download')} Install MY P.A. as an app</h3>
+      ${installed
+        ? html`<div class="banner success mt-2">${icon('checkCircle')}<div class="grow small">You are using the installed app on this device.</div></div>`
+        : html`<p class="muted small mt-1">Install MY P.A. on this computer or phone. It opens in its own window from the desktop, Start menu, taskbar, dock or home screen, like any other app. It is the same private site, so it updates itself and needs no separate download.</p>
+          <div class="row wrap gap-sm mt-2"><button type="button" class="btn btn-primary" data-install-now>${icon('download', 'sm')} Install on this device</button><button type="button" class="btn" data-install-help>How to install</button></div>`}
+      <div class="divider"></div>
+      <div class="kv small">
+        <div class="k">${icon('monitor', 'sm')} Windows, Mac, Linux</div><div class="v">Chrome or Microsoft Edge: the install icon in the address bar, or the Install button above. Safari on Mac: File → Add to Dock.</div>
+        <div class="k">${icon('smartphone', 'sm')} Android</div><div class="v">Chrome: ⋮ menu → Install app.</div>
+        <div class="k">${icon('smartphone', 'sm')} iPhone, iPad</div><div class="v">Safari: Share → Add to Home Screen.</div>
+        <div class="k">Address</div><div class="v"><span class="mono">${address}</span> <button type="button" class="btn btn-xs" data-copy-address>${icon('copy', 'sm')} Copy</button></div>
+      </div>`);
+    const now = el.querySelector('[data-install-now]');
+    if (now) now.onclick = () => install.promptInstall();
+    const help = el.querySelector('[data-install-help]');
+    if (help) help.onclick = () => install.showInstallHelp();
+    el.querySelector('[data-copy-address]').onclick = async () => {
+      try { await navigator.clipboard.writeText(address); toast('Address copied. Open it on your phone to install there.', 'success'); } catch { toast(address, 'info', 10000); }
+    };
+  };
+  const unsub = install.onInstallChange(draw);
   draw();
 }
 

@@ -7,6 +7,7 @@ import { html, mount } from '../core/utils.js';
 import { icon } from '../core/icons.js';
 import { toast, toastError, formModal, field, setBusy, strengthMeter } from '../core/ui.js';
 import { deviceTz } from '../core/time.js';
+import { mountInstallButton } from '../core/install.js';
 
 export const PASSWORD_RULES = [
   { test: (p) => p.length >= 10, label: 'At least 10 characters' },
@@ -39,14 +40,17 @@ function shell(inner) {
     <section class="auth-panel"><div class="auth-card">
       <div class="auth-mobile-brand"><a class="brand" href="#/login"><img src="assets/img/logo.svg" alt=""><div><div class="brand-name">MY P.A.</div><div class="brand-sub">Personal Assistant</div></div></a></div>
       ${inner}
+      <div class="auth-install" data-install-slot></div>
     </div></section>
   </div>`;
 }
 
+let unsubInstall = null;
 export function render(el, mode, params = {}) {
-  if (mode === 'register') return renderRegister(el);
-  if (mode === 'forgot') return renderForgot(el, params);
-  return renderLogin(el, params);
+  const r = mode === 'register' ? renderRegister(el) : mode === 'forgot' ? renderForgot(el, params) : renderLogin(el, params);
+  if (unsubInstall) unsubInstall();
+  unsubInstall = mountInstallButton(el.querySelector('[data-install-slot]'), { label: 'Install MY P.A. as an app', cls: 'btn btn-ghost btn-sm btn-block' });
+  return r;
 }
 
 function renderLogin(el, params) {

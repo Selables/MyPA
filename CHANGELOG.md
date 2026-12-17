@@ -2,6 +2,16 @@
 
 All notable changes to MY P.A. are recorded here. Versions follow semantic versioning.
 
+## [1.1.0] — 2026-12-17
+
+### Added
+- Install as an app on Windows, Mac, Linux, Android, iPhone and iPad: **Install app** button in the
+  top bar, the account menu and the sign-in page, an "Install MY P.A. as an app" section in
+  Settings → General, and step-by-step instructions for browsers without an install button
+  (Safari, Firefox).
+- App icons in PNG (192 px, 512 px, maskable for Android, 180 px for iPhone) and taskbar
+  shortcuts to Schedule, Activities, Vault and Search.
+
 ## [1.0.0] — 2026-12-17
 
 First release.
