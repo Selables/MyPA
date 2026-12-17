@@ -1,0 +1,13 @@
+{
+  "name": "MY P.A. — Personal Assistant",
+  "short_name": "MY P.A.",
+  "description": "Your private personal digital management system: schedules, activities, meetings, an encrypted vault, files, media and memories.",
+  "start_url": "./#/dashboard",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#0f172a",
+  "theme_color": "#4f46e5",
+  "icons": [
+    { "src": "assets/img/logo.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }
+  ]
+}

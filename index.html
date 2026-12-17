@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>MY P.A. — Personal Assistant</title>
+  <meta name="description" content="MY P.A. — your private personal digital management system: schedules, activities, meetings, an encrypted vault, files, media and memories in one place.">
+  <meta name="referrer" content="strict-origin-when-cross-origin">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://www.gstatic.com https://apis.google.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob:; media-src 'self' blob:; frame-src 'self' blob: https://*.firebaseapp.com; connect-src 'self' https://*.googleapis.com https://*.firebaseio.com https://www.gstatic.com wss://*.firebaseio.com; worker-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
+  <meta name="theme-color" content="#4f46e5">
+  <link rel="icon" type="image/svg+xml" href="assets/img/logo.svg">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Manrope:wght@600;700;800&display=swap">
+  <link rel="stylesheet" href="assets/css/app.css">
+  <script src="assets/js/theme-boot.js"></script>
+</head>
+<body>
+  <div id="app" aria-live="polite">
+    <div class="boot">
+      <img src="assets/img/logo.svg" alt="" width="56" height="56">
+      <div class="boot-title">MY P.A.</div>
+      <div class="spinner" role="status" aria-label="Loading"></div>
+      <noscript><p>MY P.A. needs JavaScript to run.</p></noscript>
+    </div>
+  </div>
+  <div id="toasts" class="toasts" aria-live="assertive"></div>
+  <script type="module" src="assets/js/app.js"></script>
+</body>
+</html>

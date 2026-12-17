@@ -1,0 +1,173 @@
+rules_version = '2';
+
+// MY P.A. — Cloud Firestore security rules.
+// Publish: Firebase console > Firestore Database > Rules > paste > Publish.
+//
+// Principles
+//  * Every private record lives under users/{uid}/... and only the signed-in owner of that uid
+//    can read or write it. Nothing is readable by other users or anonymously.
+//  * Field and size validation happens here, because the browser is not a trusted party.
+//  * Storage quota: a file record can only be created or deleted together with a matching
+//    change to users/{uid}/meta/usage, and the new total must stay within the quota.
+//  * The audit trail is append-only.
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // ---------- helpers ----------
+    function signedIn() { return request.auth != null; }
+    function isOwner(uid) { return signedIn() && request.auth.uid == uid; }
+
+    function userPath(uid) { return /databases/$(database)/documents/users/$(uid); }
+    function usagePath(uid) { return /databases/$(database)/documents/users/$(uid)/meta/usage; }
+    function filePath(uid, fid) { return /databases/$(database)/documents/users/$(uid)/files/$(fid); }
+    function quotaPath(uid) { return /databases/$(database)/documents/quotas/$(uid); }
+
+    // Account deletion in progress (set by the owner as the first step of deleting the account).
+    function deleting(uid) { return exists(userPath(uid)) && get(userPath(uid)).data.get('status', 'active') == 'deleting'; }
+
+    // Limits mirrored in assets/js/config.js
+    function CHUNK() { return 921600; }          // 900 KiB per chunk
+    function MAX_FILE() { return 52428800; }     // 50 MiB per file
+    function DEFAULT_QUOTA() { return 104857600; } // 100 MiB per user
+
+    function withinQuota(uid, bytes) {
+      return (exists(quotaPath(uid)) && bytes <= get(quotaPath(uid)).data.bytes)
+          || (!exists(quotaPath(uid)) && bytes <= DEFAULT_QUOTA());
+    }
+
+    function str(v, max) { return v is string && v.size() <= max; }
+    function optStr(d, k, max) { return !(k in d) || d[k] == null || str(d[k], max); }
+
+    function RECORDS() { return ['schedules', 'activities', 'meetings', 'contacts', 'memories', 'reminders', 'notifications', 'folders', 'vault']; }
+
+    function validRecord(coll, d) {
+      return d.keys().size() <= 60 && (
+        (coll in ['schedules', 'activities', 'meetings', 'memories', 'reminders'] && str(d.get('title', null), 200) && d.title.size() > 0)
+        || (coll == 'contacts' && str(d.get('name', null), 120) && d.name.size() > 0)
+        || (coll == 'folders' && str(d.get('name', null), 120) && d.name.size() > 0 && (d.get('parentId', null) == null || d.parentId is string))
+        || (coll == 'notifications' && str(d.get('title', null), 200) && optStr(d, 'body', 500))
+        || (coll == 'vault' && d.get('kind', '') in ['credential', 'record', 'identity', 'financial']
+            && d.get('iv', null) is bytes && d.iv.size() == 12
+            && d.get('ct', null) is bytes && d.ct.size() <= 524288)
+      );
+    }
+
+    // ---------- admin-managed quota overrides (written from the console only) ----------
+    match /quotas/{uid} {
+      allow get: if isOwner(uid);
+    }
+
+    // ---------- per-user space ----------
+    match /users/{uid} {
+      allow read: if isOwner(uid);
+      allow create, update: if isOwner(uid)
+        && request.resource.data.keys().hasOnly(['displayName', 'email', 'photo', 'status', 'prefs', 'createdAt', 'updatedAt'])
+        && optStr(request.resource.data, 'displayName', 120)
+        && optStr(request.resource.data, 'email', 320)
+        && optStr(request.resource.data, 'photo', 200000)
+        && request.resource.data.get('status', 'active') in ['active', 'deleting'];
+      allow delete: if isOwner(uid);
+
+      // Records: schedules, activities, meetings, contacts, memories, reminders,
+      // notifications, folders and (encrypted) vault entries.
+      match /{coll}/{id} {
+        allow read: if isOwner(uid) && coll in RECORDS();
+        allow create, update: if isOwner(uid) && coll in RECORDS() && validRecord(coll, request.resource.data);
+        allow delete: if isOwner(uid) && coll in RECORDS();
+      }
+
+      // Files: metadata here, content in the chunks sub-collection.
+      match /files/{fid} {
+        allow read: if isOwner(uid);
+
+        allow create: if isOwner(uid)
+          && request.resource.data.keys().size() <= 40
+          && request.resource.data['size'] is int && request.resource.data['size'] > 0 && request.resource.data['size'] <= MAX_FILE()
+          && request.resource.data.chunkCount is int
+          && request.resource.data.chunkCount * CHUNK() >= request.resource.data['size']
+          && (request.resource.data.chunkCount - 1) * CHUNK() < request.resource.data['size']
+          && request.resource.data.status == 'uploading'
+          && str(request.resource.data.get('name', null), 200)
+          && str(request.resource.data.get('mime', null), 120)
+          && request.resource.data.get('kind', '') in ['image', 'video', 'audio', 'document', 'vault']
+          && optStr(request.resource.data, 'thumb', 80000)
+          && getAfter(usagePath(uid)).data.lastFile == fid
+          && getAfter(usagePath(uid)).data.op == 'add';
+
+        allow update: if isOwner(uid)
+          && request.resource.data.keys().size() <= 40
+          && request.resource.data['size'] == resource.data['size']
+          && request.resource.data.chunkCount == resource.data.chunkCount
+          && request.resource.data.kind == resource.data.kind
+          && request.resource.data.vault == resource.data.vault
+          && (request.resource.data.status == resource.data.status
+              || (resource.data.status == 'uploading' && request.resource.data.status == 'ready'))
+          && str(request.resource.data.get('name', null), 200)
+          && optStr(request.resource.data, 'thumb', 80000);
+
+        allow delete: if isOwner(uid) && (deleting(uid)
+          || (getAfter(usagePath(uid)).data.lastFile == fid && getAfter(usagePath(uid)).data.op == 'remove'));
+
+        match /chunks/{idx} {
+          allow read: if isOwner(uid);
+          allow create: if isOwner(uid)
+            && request.resource.data.keys().hasOnly(['i', 'd', 'iv'])
+            && request.resource.data.i is int
+            && request.resource.data.i >= 0
+            && idx == string(request.resource.data.i)
+            && request.resource.data.d is bytes
+            && request.resource.data.d.size() <= CHUNK() + 16
+            && (!('iv' in request.resource.data) || (request.resource.data.iv is bytes && request.resource.data.iv.size() == 12))
+            && get(filePath(uid, fid)).data.status == 'uploading'
+            && request.resource.data.i < get(filePath(uid, fid)).data.chunkCount;
+          allow delete: if isOwner(uid);
+        }
+      }
+
+      // Storage counter used for quota enforcement.
+      match /meta/usage {
+        allow read: if isOwner(uid);
+        allow create: if isOwner(uid)
+          && request.resource.data.keys().hasOnly(['bytes', 'files', 'lastFile', 'op'])
+          && request.resource.data.bytes == 0 && request.resource.data.files == 0;
+        allow update: if isOwner(uid)
+          && request.resource.data.keys().hasOnly(['bytes', 'files', 'lastFile', 'op'])
+          && request.resource.data.bytes is int && request.resource.data.bytes >= 0
+          && request.resource.data.lastFile is string && request.resource.data.lastFile.size() > 0
+          && (
+            (request.resource.data.op == 'add'
+              && !exists(filePath(uid, request.resource.data.lastFile))
+              && existsAfter(filePath(uid, request.resource.data.lastFile))
+              && request.resource.data.bytes == resource.data.bytes + getAfter(filePath(uid, request.resource.data.lastFile)).data['size']
+              && request.resource.data.files == resource.data.files + 1
+              && withinQuota(uid, request.resource.data.bytes))
+            || (request.resource.data.op == 'remove'
+              && exists(filePath(uid, request.resource.data.lastFile))
+              && !existsAfter(filePath(uid, request.resource.data.lastFile))
+              && request.resource.data.bytes == resource.data.bytes - get(filePath(uid, request.resource.data.lastFile)).data['size'])
+          );
+        allow delete: if isOwner(uid) && deleting(uid);
+      }
+
+      // Vault key material: salts, iteration counts and the *wrapped* data key only.
+      match /meta/vault {
+        allow read: if isOwner(uid);
+        allow create, update: if isOwner(uid)
+          && request.resource.data.salt is bytes && request.resource.data.wIv is bytes && request.resource.data.wCt is bytes
+          && request.resource.data.rSalt is bytes && request.resource.data.rIv is bytes && request.resource.data.rCt is bytes
+          && request.resource.data.keyVersion is int && request.resource.data.iter is int && request.resource.data.iter >= 100000;
+        allow delete: if isOwner(uid);
+      }
+
+      // Append-only audit trail (no secret values are ever written here).
+      match /audit/{id} {
+        allow read: if isOwner(uid);
+        allow create: if isOwner(uid)
+          && request.resource.data.keys().hasOnly(['action', 'target', 'targetId', 'meta', 'device', 'at'])
+          && str(request.resource.data.action, 60)
+          && request.resource.data.at == request.time;
+        allow delete: if isOwner(uid) && deleting(uid);
+      }
+    }
+  }
+}
