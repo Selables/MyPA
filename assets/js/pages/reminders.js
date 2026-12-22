@@ -119,7 +119,7 @@ export async function render(ctx) {
   }
 
   draw();
-  ctx.watch(['reminders', 'schedules', 'meetings', 'activities', 'profile'], draw);
+  ctx.watch(['reminders', 'schedules', 'meetings', 'activities', 'birthdays', 'profile'], draw);
   if (params.new) editReminder(null);
   if (params.open && store.get('reminders', params.open)) editReminder(params.open);
   if (params.new || params.open) ctx.setQuery({ tab: ui.tab });

@@ -1,7 +1,7 @@
 // Reminder engine.
 //
-// Reminders come from schedules, meetings, activity deadlines, follow-ups and custom
-// reminders. While the app is open the engine checks every 30 seconds; when it opens again it
+// Reminders come from schedules, meetings, activity deadlines, follow-ups, custom reminders
+// and birthdays. While the app is open the engine checks every 30 seconds; when it opens again it
 // catches up on anything missed in the last 48 hours. Each reminder becomes an in-app
 // notification (users/{uid}/notifications, with a deterministic id so two open devices do
 // not duplicate it) and, when allowed, a browser notification.
@@ -12,6 +12,7 @@ import { APP } from '../config.js';
 import { F } from './firebase.js';
 import * as store from './store.js';
 import { occurrences, fmtTime, fmtDate, fmtRange, MIN, DAY, parseKey, fromParts } from './time.js';
+import { birthdayAlerts, shownInBackground, rememberShown } from './birthdays.js';
 
 export const TYPES = {
   schedule: { label: 'Schedule reminders', icon: 'calendar', tone: 'tone-primary' },
@@ -22,6 +23,7 @@ export const TYPES = {
   custom: { label: 'Custom reminders', icon: 'alarm', tone: 'tone-violet' },
   expiry: { label: 'Document expiry alerts', icon: 'idCard', tone: 'tone-pink' },
   important: { label: 'Important dates', icon: 'star', tone: 'tone-warning' },
+  birthday: { label: 'Birthdays', icon: 'cake', tone: 'tone-pink' },
   password: { label: 'Password-change reminders', icon: 'key', tone: 'tone-violet' },
   system: { label: 'System notifications', icon: 'info', tone: 'tone-info' }
 };
@@ -111,6 +113,9 @@ export function collect(from, to) {
       });
     }
   }
+
+  // Birthdays (week before, day before, 1 hour / 10 minutes before, and when it starts).
+  for (const x of birthdayAlerts(from, to)) push(x);
   return out.sort((a, b) => a.at - b.at);
 }
 
@@ -123,7 +128,7 @@ export function upcoming(days = 14) {
 let timer = null;
 const tickKey = () => 'mypa.lastTick.' + store.currentUid();
 
-export async function notify({ key, type = 'system', title, body = '', link = '', missed = false }) {
+export async function notify({ key, type = 'system', title, body = '', link = '', missed = false, celebrate = '' }) {
   const id = String(key).replace(/[^A-Za-z0-9_-]/g, '_').slice(0, 140);
   if (store.get('notifications', id)) return;
   if (allowed(type, 'inApp')) {
@@ -132,8 +137,18 @@ export async function notify({ key, type = 'system', title, body = '', link = ''
       read: false, missed: Boolean(missed), createdAt: F.serverTimestamp()
     });
   }
-  if (allowed(type, 'browser')) showBrowserNotification(title, (missed ? 'Missed · ' : '') + body, id, link);
+  if (!allowed(type, 'browser')) return;
+  // An installed app may already have shown this birthday alert while it was closed.
+  if (type === 'birthday') {
+    if (await shownInBackground(id)) return;
+    rememberShown(id);
+  }
+  showBrowserNotification(title, (missed ? 'Missed · ' : '') + body, id, link,
+    celebrate ? { celebrate, actions: [{ action: 'celebrate', title: 'Mark as celebrated' }] } : null);
 }
+
+/** True when the user allows browser pop-ups for this type of notification. */
+export const browserAllowed = (type) => allowed(type, 'browser');
 
 export function browserPermission() {
   return 'Notification' in window ? Notification.permission : 'unsupported';
@@ -143,14 +158,17 @@ export async function requestBrowserPermission() {
   return Notification.requestPermission();
 }
 
-async function showBrowserNotification(title, body, tag, link) {
+async function showBrowserNotification(title, body, tag, link, extra = null) {
   if (browserPermission() !== 'granted') return;
-  const opts = { body, tag, icon: 'assets/img/logo.svg', badge: 'assets/img/logo.svg', data: { link } };
+  const opts = { body, tag, icon: 'assets/img/logo.svg', badge: 'assets/img/logo.svg', data: { link, celebrate: extra ? extra.celebrate : '' } };
+  // Action buttons only exist on service-worker notifications (Chrome, Edge, Android).
+  if (extra && extra.actions) opts.actions = extra.actions;
   try {
     const reg = navigator.serviceWorker && await navigator.serviceWorker.getRegistration();
     if (reg) { await reg.showNotification(title, opts); return; }
   } catch { /* fall back below */ }
   try {
+    delete opts.actions;
     const n = new Notification(title, opts);
     n.onclick = () => { window.focus(); if (link) location.hash = link.replace(/^#/, ''); n.close(); };
   } catch { /* not allowed in this context */ }
@@ -172,7 +190,7 @@ async function tick() {
 
 export async function startEngine() {
   stopEngine();
-  await store.whenReady(['schedules', 'meetings', 'activities', 'reminders', 'notifications']);
+  await store.whenReady(['schedules', 'meetings', 'activities', 'reminders', 'notifications', 'birthdays']);
   await tick();
   timer = setInterval(tick, APP.reminderTickMs);
 }

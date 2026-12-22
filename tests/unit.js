@@ -6,6 +6,7 @@ import { classify, sniff, extOf } from '../assets/js/core/files.js';
 import { _crc32, zip } from '../assets/js/core/zip.js';
 import { passwordStrength, passwordInput, field, formToObject } from '../assets/js/core/ui.js';
 import { passwordOk, maskEmail } from '../assets/js/pages/auth.js';
+import * as BD from '../assets/js/core/birthdays.js';
 
 const results = [];
 let current = '';
@@ -158,6 +159,32 @@ group('Lock screen password reset');
 eq(maskEmail('selablesmcbilbert@gmail.com'), 'se••••••••@gmail.com', 'masks the mailbox name and keeps the domain');
 eq(maskEmail('a@x.com'), '•••@x.com', 'one-letter mailbox names are hidden completely');
 eq(maskEmail('not-an-email'), '•••', 'non-addresses reveal nothing');
+
+group('Birthdays');
+ok(BD.validDate(29, 2, null), '29 February can be saved without a year');
+ok(!BD.validDate(29, 2, 2023, 2026) && BD.validDate(29, 2, 2024, 2026), '29 February needs a leap year when a year is given');
+ok(!BD.validDate(31, 4) && !BD.validDate(0, 1) && !BD.validDate(1, 13), 'impossible dates are rejected (31 April, day 0, month 13)');
+ok(!BD.validDate(1, 1, 2030, 2026) && !BD.validDate(1, 1, 1899, 2026), 'birth years in the future or before 1900 are rejected');
+eq([BD.dateIn({ day: 29, month: 2 }, 2026), BD.dateIn({ day: 29, month: 2 }, 2028)], ['2026-02-28', '2028-02-29'], '29 February falls on 28 February in other years');
+eq(BD.nextBirthday({ day: 25, month: 12 }, '2026-12-22'), { key: '2026-12-25', year: 2026, age: null, days: 3 }, 'next birthday later this year');
+eq(BD.nextBirthday({ day: 5, month: 1, year: 1990 }, '2026-12-22'), { key: '2027-01-05', year: 2027, age: 37, days: 14 }, 'next birthday rolls into next year, with the age they turn');
+eq(BD.nextBirthday({ day: 22, month: 12 }, '2026-12-22').days, 0, 'a birthday today is 0 days away');
+eq(BD.currentOccurrence({ day: 20, month: 12 }, '2026-12-22').days, -2, 'a birthday 2 days ago can still be marked as celebrated');
+eq(BD.currentOccurrence({ day: 10, month: 12 }, '2026-12-22').year, 2027, 'older than a week, the next one is used');
+eq([1, 2, 3, 4, 11, 12, 13, 21, 22, 101, 111].map(BD.ordinal), ['1st', '2nd', '3rd', '4th', '11th', '12th', '13th', '21st', '22nd', '101st', '111th'], 'ordinals');
+const ama = { id: 'abc123', name: 'Ama', day: 15, month: 3, year: 1996, time: '00:00', alerts: [1440, 10, 0] };
+const amaStart = BD.startsAt(ama, 2027);
+const amaAlerts = BD.birthdayAlerts(amaStart - 2 * 86400000, amaStart + 60000, [ama]);
+eq(amaAlerts.map((a) => a.key), ['b_abc123_2027_1440', 'b_abc123_2027_10', 'b_abc123_2027_0'], 'day before, 10 minutes before and at the start, in order');
+eq(amaAlerts.map((a) => (amaStart - a.at) / 60000), [1440, 10, 0], 'each alert fires the right number of minutes before');
+ok(amaAlerts[2].title.includes('Ama') && amaAlerts[2].body.includes('turns 31'), 'the birthday alert names the person and the age');
+eq(BD.birthdayAlerts(amaStart - 2 * 86400000, amaStart + 60000, [{ ...ama, celebratedYears: [2027] }]).length, 0, 'no more alerts once that year is marked as celebrated');
+const kofi = { id: 'ny1', name: 'Kofi', day: 1, month: 1, time: '00:00', alerts: [10080] };
+const kofiStart = BD.startsAt(kofi, 2027);
+eq(BD.birthdayAlerts(kofiStart - 8 * 86400000, kofiStart, [kofi]).map((a) => a.key), ['b_ny1_2027_10080'], 'a week-before alert in December belongs to next year’s birthday');
+eq(BD.parseAlertKey('b_abc123_2027_10'), { id: 'abc123', year: 2027, minutes: 10 }, 'alert keys can be read back');
+eq(BD.parseAlertKey('s_abc_1_2'), null, 'other notification ids are not taken for birthdays');
+ok(!BD.alertText({ id: 'x', name: '<b>x</b>', day: 1, month: 1 }, 0, 2027).title.includes('undefined'), 'alert text has no missing parts without a birth year');
 
 // ---------- report ----------
 const pass = results.filter((r) => r.pass).length;

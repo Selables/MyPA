@@ -122,6 +122,8 @@ The rules (`firestore.rules`) enforce:
 - Owner-only access to `users/{uid}/**`; no collection-group or cross-user queries are possible.
 - Field allow-lists and length limits for the profile; required title/name and a field cap for
   records; exact shape for vault entries (`iv` 12 bytes, `ct` ≤ 512 KiB, known `kind`).
+- Birthdays: a real day/month (29 February allowed), a birth year between 1900 and the current
+  year or none, and length limits on every text and list field.
 - **Quota enforcement:** a file record can be created only together with an increase of
   `meta/usage` by exactly its size, within the quota (`quotas/{uid}` or 100 MiB); deletion must
   decrease it by exactly its size. Size, chunk count, kind and vault flag are immutable.
@@ -137,6 +139,10 @@ The rules (`firestore.rules`) enforce:
   from `gstatic.com` and Google Fonts.
 - Errors are reported to the user, not to a remote service. Console messages contain error codes
   only, never record contents or secrets.
+- Closed-app birthday alerts are off until the user turns them on for a device. Then the names and
+  messages of the next 8 days of birthday alerts are kept in that browser's IndexedDB (`mypa-bg`),
+  readable by the MY P.A. origin only, and deleted on sign-out or when the option is turned off.
+  Nothing else is stored on the device, and the service worker still caches nothing.
 - Export: Settings → Data & privacy (JSON of all records; vault encrypted unless you choose to
   decrypt it while unlocked; ZIP of files).
 - Deletion: Settings → Account → Delete account removes every record, file, vault item, the

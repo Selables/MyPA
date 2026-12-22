@@ -6,9 +6,10 @@ import * as vault from './core/crypto.js';
 import * as files from './core/files.js';
 import * as reminders from './core/reminders.js';
 import * as session from './core/session.js';
+import * as birthdays from './core/birthdays.js';
 import { purgeExpired } from './core/bin.js';
 import { audit } from './core/audit.js';
-import { html, raw, mount, $, $$, formatBytes, pct } from './core/utils.js';
+import { html, raw, mount, $, $$, formatBytes, pct, debounce } from './core/utils.js';
 import { icon } from './core/icons.js';
 import { toast, toastError, avatar, progressBar, dialogOpen, closeDialogs, passwordInput } from './core/ui.js';
 import { setTimePrefs, fmtRelative, deviceTz } from './core/time.js';
@@ -30,6 +31,7 @@ const ROUTES = {
   memories: { title: 'Memories & History', load: () => import('./pages/memories.js') },
   contacts: { title: 'Contacts', load: () => import('./pages/contacts.js') },
   reminders: { title: 'Reminders', load: () => import('./pages/reminders.js') },
+  birthdays: { title: 'Birthdays', load: () => import('./pages/birthdays.js') },
   notifications: { title: 'Notifications', load: () => import('./pages/notifications.js') },
   reports: { title: 'Reports', load: () => import('./pages/reports.js') },
   profile: { title: 'Profile', load: () => import('./pages/profile.js') },
@@ -44,7 +46,7 @@ const AUTH_ROUTES = ['login', 'register', 'forgot'];
 const NAV = [
   { title: 'Main', items: [['dashboard', 'Dashboard', 'dashboard'], ['schedule', 'My Schedule', 'calendar'], ['activities', 'My Activities', 'checkSquare'], ['meetings', 'Meetings & Engagements', 'handshake']] },
   { title: 'My Personal Space', items: [['vault', 'Personal Vault', 'shield'], ['passwords', 'Password Manager', 'key'], ['records', 'Personal Records', 'notebook'], ['documents', 'Documents', 'fileText'], ['media', 'Media Library', 'image'], ['memories', 'Memories & History', 'heart'], ['contacts', 'Contacts', 'contact']] },
-  { title: 'Productivity', items: [['reminders', 'Reminders', 'alarm'], ['notifications', 'Notifications', 'bell'], ['reports', 'Reports', 'chart']] },
+  { title: 'Productivity', items: [['reminders', 'Reminders', 'alarm'], ['birthdays', 'Birthdays', 'cake'], ['notifications', 'Notifications', 'bell'], ['reports', 'Reports', 'chart']] },
   { title: 'Account', items: [['profile', 'Profile', 'user'], ['security', 'Security & Privacy', 'shieldCheck'], ['storage', 'Storage Management', 'hardDrive'], ['trash', 'Recycle Bin', 'trash'], ['settings', 'Settings', 'settings']] }
 ];
 
@@ -132,6 +134,10 @@ async function onAuth(u) {
     unsubs.push(store.onChange(['profile'], () => { applyPrefs(); renderSidebarUser(); renderTopbarUser(); }));
     unsubs.push(store.onChange(['usage', 'files'], renderStorageMini));
     unsubs.push(store.onChange(['notifications'], renderBell));
+    // Closed-app birthday alerts (only where the user turned them on for this device).
+    const syncBirthdayPlan = debounce(() => birthdays.syncBackgroundPlan({ allowed: reminders.browserAllowed('birthday') }), 1500);
+    unsubs.push(store.onChange(['birthdays', 'profile'], syncBirthdayPlan));
+    store.whenReady(['birthdays']).then(syncBirthdayPlan);
     let wasUnlocked = false;
     unsubs.push(vault.onVaultChange(() => {
       renderVaultDot();
@@ -171,6 +177,7 @@ function teardownSession() {
   session.stopSession();
   vault.lock('signout');
   files.dropCache();
+  birthdays.clearBackgroundOnSignOut();
   store.stop();
   $$('.lockscreen').forEach((e) => e.remove());
 }

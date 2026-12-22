@@ -158,7 +158,7 @@ export async function render(ctx) {
   }
 
   draw();
-  ctx.watch(['profile', 'schedules', 'meetings', 'activities', 'files', 'notifications', 'usage', 'vault', 'vaultMeta', 'reminders'], draw);
+  ctx.watch(['profile', 'schedules', 'meetings', 'activities', 'files', 'notifications', 'usage', 'vault', 'vaultMeta', 'reminders', 'birthdays'], draw);
   ctx.onCleanup(vault.onVaultChange(draw));
   clock = setInterval(() => { const c = root.querySelector('[data-clock]'); if (c) c.textContent = fmtTime(Date.now()); }, 15000);
   ctx.onCleanup(() => clearInterval(clock));

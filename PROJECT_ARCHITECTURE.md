@@ -85,9 +85,16 @@ lock time.
 
 `core/reminders.js` ticks every 30 seconds while the app is open. It computes due items from
 schedules (including recurrences), activity deadlines, meeting reminders and follow-ups, custom
-reminders and — only while the vault is unlocked — document expiry and password age. Each firing is
-written as a notification with a deterministic id, so two open tabs or devices never duplicate it.
-Browser notifications are shown through the service worker when permitted.
+reminders, birthdays (`core/birthdays.js`) and — only while the vault is unlocked — document expiry
+and password age. Each firing is written as a notification with a deterministic id, so two open tabs
+or devices never duplicate it. Browser notifications are shown through the service worker when
+permitted.
+
+Birthdays can also alert while the app is closed, on devices where the user turns it on: the page
+keeps the next 8 days of birthday alerts in IndexedDB, and the service worker of an installed app
+on Chrome or Edge shows any that came due when the browser wakes it (Periodic Background Sync,
+at the browser's discretion). The service worker stays silent while a MY P.A. window is open, and
+the page and the worker share a "shown" list so an alert never pops up twice.
 
 ### Time zones
 

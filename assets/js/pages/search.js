@@ -9,10 +9,11 @@ import { emptyState } from '../core/ui.js';
 import { fmtDate, fmtDateTime, isKey, dayKey } from '../core/time.js';
 import { activityBadge, meetingBadge } from './common.js';
 import { KIND_LABELS, KIND_ICONS } from './vault-common.js';
+import { fmtBirthday } from '../core/birthdays.js';
 
 const GROUPS = [
   ['schedules', 'Schedule', 'calendar'], ['activities', 'Activities', 'checkSquare'], ['meetings', 'Meetings & engagements', 'handshake'],
-  ['contacts', 'Contacts', 'contact'], ['memories', 'Memories', 'heart'], ['reminders', 'Reminders', 'alarm'],
+  ['contacts', 'Contacts', 'contact'], ['memories', 'Memories', 'heart'], ['reminders', 'Reminders', 'alarm'], ['birthdays', 'Birthdays', 'cake'],
   ['folders', 'Folders', 'folder'], ['files', 'Files', 'file'], ['vault', 'Personal Vault', 'shield']
 ];
 
@@ -39,6 +40,7 @@ export async function render(ctx) {
     for (const c of store.all('contacts')) if (matches(q, c.name, c.email, c.phone, c.organization, c.role, c.group, c.tags, c.notes)) add('contacts', { title: c.name, sub: [c.role, c.organization, c.email].filter(Boolean).join(' · '), href: `#/contacts?open=${c.id}` });
     for (const m of store.all('memories')) if (matches(q, m.title, m.description, m.location, m.people, m.tags, m.category)) add('memories', { title: m.title, sub: `${isKey(m.date) ? fmtDate(m.date) : ''}${m.location ? ' · ' + m.location : ''}`, href: `#/memories?open=${m.id}` });
     for (const r of store.all('reminders')) if (matches(q, r.title, r.notes)) add('reminders', { title: r.title, sub: r.dueAt ? fmtDateTime(r.dueAt) : '', href: `#/reminders?tab=${r.status === 'done' ? 'done' : 'mine'}&open=${r.id}` });
+    for (const b of store.all('birthdays')) if (b.name && matches(q, b.name, b.relationship, b.notes)) add('birthdays', { title: b.name, sub: `Birthday · ${fmtBirthday(b)}`, href: `#/birthdays?open=${b.id}` });
     for (const f of store.all('folders')) if (matches(q, f.name)) add('folders', { title: f.name, sub: 'Folder', href: `#/documents?folder=${f.id}` });
     for (const f of store.all('files')) if (!f.vault && matches(q, f.name, f.tags, f.description, f.ext)) add('files', { title: f.name, sub: `${f.kind} · ${fmtDate(f.createdAt)}`, href: `#/documents?folder=${f.folderId || ''}`, file: f.id });
     if (vault.isUnlocked()) {

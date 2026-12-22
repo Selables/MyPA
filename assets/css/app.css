@@ -514,6 +514,28 @@ dialog.modal::backdrop { background: rgba(8, 12, 24, .55); backdrop-filter: blur
 .day-hour.now .h { color: var(--primary); }
 .allday { display: flex; gap: 6px; flex-wrap: wrap; padding: 8px 10px; border-bottom: 1px solid var(--border); background: var(--surface-2); }
 
+/* ---------- birthdays ---------- */
+.bday-tile { width: 46px; height: 50px; flex: none; border-radius: 12px; display: flex; flex-direction: column; align-items: center; justify-content: center; background: var(--pink-soft); color: var(--pink); line-height: 1.05; }
+.bday-tile b { font-family: var(--font-display); font-size: 18px; }
+.bday-tile span { font-size: 10.5px; font-weight: 700; text-transform: uppercase; letter-spacing: .06em; }
+.bday-tile.today { background: var(--pink); color: #fff; }
+.bday-today { display: flex; flex-direction: column; gap: 10px; margin-bottom: 18px; }
+.bday-today-card { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; padding: 14px 16px; border-radius: var(--radius-lg); border: 1px solid color-mix(in srgb, var(--pink) 35%, transparent); background: linear-gradient(135deg, var(--pink-soft), var(--violet-soft)); }
+.bday-today-card .grow { flex: 1; min-width: 180px; }
+.bday-today-icon { width: 44px; height: 44px; border-radius: 12px; display: grid; place-items: center; background: var(--pink); color: #fff; flex: none; }
+.bday-today-title { font-weight: 700; font-size: 15px; }
+.bday-chip { border-left-color: var(--pink); color: var(--text); }
+.bday-chip svg.icon { color: var(--pink); flex: none; }
+.bday-month .cell { min-height: 96px; }
+.bday-bg .grow { flex: 1; min-width: 220px; }
+.bday-alerts { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 8px 16px; padding: 4px 0; }
+@media (max-width: 640px) {
+  .bday-month .cell { min-height: 64px; padding: 4px; }
+  /* On phones a cell only has room for the cake: the names are listed under the calendar. */
+  .bday-month .bday-chip { font-size: 0; padding: 2px 4px; justify-content: center; }
+  .bday-month .dow { padding: 8px 4px; font-size: 10.5px; }
+}
+
 /* ---------- kanban ---------- */
 .kanban { display: grid; grid-template-columns: repeat(5, minmax(220px, 1fr)); gap: 14px; overflow-x: auto; padding-bottom: 6px; }
 .kcol { background: var(--surface-2); border: 1px solid var(--border); border-radius: var(--radius-lg); padding: 10px; min-height: 200px; display: flex; flex-direction: column; gap: 9px; }

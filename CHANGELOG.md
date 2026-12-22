@@ -2,6 +2,26 @@
 
 All notable changes to MY P.A. are recorded here. Versions follow semantic versioning.
 
+## [1.3.0] — 2026-12-22
+
+### Added
+- **Birthdays** (menu → Productivity → Birthdays): save a name and birthday (day and month; the
+  year is optional and shows the age they turn). Birthdays repeat every year; 29 February falls on
+  28 February in other years.
+  - **Upcoming** list grouped by month, a **calendar** (click a day to add a birthday on it), and
+    **All birthdays** with search and sorting. View, add, edit and delete (to the recycle bin).
+  - **Reminders** per birthday: 1 week before, 1 day before, 1 hour before, 10 minutes before and
+    when the birthday starts. The start is midnight by default, or the celebration time you set.
+    Messages name the person and the age, e.g. "🎉 It’s Ama’s birthday today!".
+  - **Mark as celebrated** on the page, in the Notifications centre and on the pop-up itself;
+    it stops that year's remaining reminders.
+  - Alerts use the existing reminder engine, so they also appear in Reminders → Coming up, the
+    dashboard and Notifications, and have their own row in Settings → Notifications.
+  - **Alerts while the app is closed** (optional, per device): an installed MY P.A. on Chrome or
+    Edge can show birthday alerts while closed. The browser decides how often it checks, so these
+    can come late; Safari, Firefox and iPhone don't support it.
+  - Birthdays are included in Search, the recycle bin, the data export and account deletion.
+
 ## [1.2.0] — 2026-12-22
 
 ### Added

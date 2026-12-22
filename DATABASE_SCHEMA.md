@@ -79,9 +79,16 @@ days[] (weekly, 0=Sun), until (YYYY-MM-DD) | count}`), `exceptions[]` (skipped o
 `title`, `dueAt` (ms), `repeat` (`none|daily|weekly|monthly|yearly`), `type` (`custom|important`),
 `notes`, `status` (`active|done`), `snoozedUntil`, `completedAt`.
 
+### `birthdays/{id}`
+`name` (≤120, required), `day` (1–31, valid for the month; 29 allowed in February), `month` (1–12),
+`year` (1900–current year, or `null` when unknown), `relationship` (≤40), `time` (`HH:MM`, when the
+celebration starts; `00:00` by default), `alerts[]` (minutes before the start: 10080, 1440, 60, 10, 0;
+≤8), `notes` (≤2000), `celebratedYears[]` (≤30). The rules check the date and the year range.
+Alert notifications use the id `b_{birthdayId}_{year}_{minutesBefore}`.
+
 ### `notifications/{id}`
 `title` (≤200), `body` (≤500), `type` (schedule, meeting, deadline, overdue, followup, custom,
-expiry, important, password, system), `sourceKind`, `sourceId`, `link` (in-app hash route), `read`, `missed` (fired while the app was closed), `at`. The id is derived from the
+expiry, important, birthday, password, system), `sourceKind`, `sourceId`, `link` (in-app hash route), `read`, `missed` (fired while the app was closed), `at`. The id is derived from the
 event (e.g. `s_{scheduleId}_{occurrenceStart}_{minutesBefore}`) so repeated checks never duplicate it.
 Vault-related notifications never contain item titles.
 

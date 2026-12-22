@@ -82,6 +82,6 @@ export async function render(ctx) {
   let busy = null;
   const redraw = () => { busy = (busy || Promise.resolve()).then(draw).catch((e) => console.error(e)); };
   redraw();
-  ctx.watch(['schedules', 'activities', 'meetings', 'contacts', 'memories', 'reminders', 'folders', 'files', 'vault', 'profile'], redraw);
+  ctx.watch(['schedules', 'activities', 'meetings', 'contacts', 'memories', 'reminders', 'folders', 'files', 'vault', 'birthdays', 'profile'], redraw);
   ctx.onCleanup(vault.onVaultChange(redraw));
 }

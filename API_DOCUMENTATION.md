@@ -76,11 +76,26 @@ Collections: `schedules`, `activities`, `meetings`, `contacts`, `memories`, `rem
 | Function | Description |
 |---|---|
 | `TYPES` | Notification types with labels and icons. |
-| `collect(from, to)` | All reminder events in a time window (schedules incl. recurrences, meetings, follow-ups, deadlines, overdue, custom, vault expiry/password age when unlocked). |
+| `collect(from, to)` | All reminder events in a time window (schedules incl. recurrences, meetings, follow-ups, deadlines, overdue, custom, birthdays, vault expiry/password age when unlocked). |
 | `upcoming(days)` | Convenience wrapper for the coming days. |
-| `notify({key, type, title, body, link, missed})` | Write a notification with a deterministic id and show a browser notification if allowed by preferences and permission. |
+| `notify({key, type, title, body, link, missed, celebrate})` | Write a notification with a deterministic id and show a browser notification if allowed by preferences and permission. With `celebrate` (a hash link), the pop-up gets a "Mark as celebrated" button. |
 | `startEngine()` / `stopEngine()` | 30-second tick with a 48-hour catch-up window. |
-| `browserPermission()`, `requestBrowserPermission()` | Notification permission helpers. |
+| `browserPermission()`, `requestBrowserPermission()`, `browserAllowed(type)` | Notification permission and preference helpers. |
+
+## `birthdays.js` — birthday calendar
+
+| Function | Description |
+|---|---|
+| `ALERTS`, `DEFAULT_ALERTS`, `RELATIONS` | Alert choices (minutes before the start), the default `[1440, 10, 0]`, relationship options. |
+| `validDate(day, month, year?, thisYear?)` | True for a real date; the year is optional (1900 – this year). |
+| `dateIn(b, year)` | The day key a birthday falls on that year (29 Feb → 28 Feb outside leap years). |
+| `nextBirthday(b, fromKey)` / `currentOccurrence(b, fromKey)` | `{ key, year, age, days }` for the next birthday, or the one in the last 7 days. |
+| `startsAt(b, year)` | When the birthday starts (its date at `time`, in the user's time zone). |
+| `alertText(b, minutes, year)` | Friendly title and body naming the person (and the age when the year is known). |
+| `birthdayAlerts(from, to, list?)` | Engine items with keys `b_{id}_{year}_{minutes}`; skips celebrated years. |
+| `parseAlertKey(key)` | `{ id, year, minutes }` or `null`. |
+| `setCelebrated(id, year, on)` | Marks or un-marks a year and marks that year's birthday notifications read. |
+| `bgStatus()`, `enableBackground()`, `disableBackground()`, `syncBackgroundPlan()`, `clearBackgroundOnSignOut()` | Optional closed-app alerts (installed app, Chrome/Edge Periodic Background Sync); the next 8 days of alerts are kept in IndexedDB `mypa-bg` on this device only. |
 
 ## `audit.js` — security log
 
@@ -139,6 +154,7 @@ Hash routes handled by `app.js` (query parameters in brackets):
 `#/activities` [open, new], `#/meetings` [open, new, contact], `#/contacts` [open],
 `#/vault` [tab, open, new], `#/passwords` [open], `#/records` [open], `#/documents` [folder, upload],
 `#/media` [upload], `#/memories` [open, new, file], `#/reminders` [tab, open],
+`#/birthdays` [tab, date, open, new, celebrate + year],
 `#/notifications`, `#/reports`, `#/search` [q], `#/profile`, `#/security`, `#/storage`, `#/trash`,
 `#/settings` [tab].
 

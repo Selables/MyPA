@@ -6,11 +6,11 @@ import * as store from './store.js';
 import * as files from './files.js';
 import { audit } from './audit.js';
 
-export const BIN_COLLECTIONS = ['schedules', 'activities', 'meetings', 'contacts', 'memories', 'reminders', 'folders', 'files', 'vault'];
+export const BIN_COLLECTIONS = ['schedules', 'activities', 'meetings', 'contacts', 'memories', 'reminders', 'folders', 'files', 'vault', 'birthdays'];
 
 export const BIN_LABELS = {
   schedules: 'Schedule', activities: 'Activity', meetings: 'Meeting', contacts: 'Contact', memories: 'Memory',
-  reminders: 'Reminder', folders: 'Folder', files: 'File', vault: 'Vault item'
+  reminders: 'Reminder', folders: 'Folder', files: 'File', vault: 'Vault item', birthdays: 'Birthday'
 };
 
 export function retentionDays() {

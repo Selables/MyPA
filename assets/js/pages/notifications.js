@@ -8,6 +8,7 @@ import { icon } from '../core/icons.js';
 import { toast, emptyState, confirmDialog } from '../core/ui.js';
 import { fmtRelative, fmtDateTime, dayKey, todayKey, addDays, fmtDayLong } from '../core/time.js';
 import { markAllRead } from '../app.js';
+import { parseAlertKey, isCelebrated, setCelebrated } from '../core/birthdays.js';
 
 export async function render(ctx) {
   const { root } = ctx;
@@ -35,7 +36,7 @@ export async function render(ctx) {
 
   ctx.actions({
     open: async (el, e) => {
-      if (e.target.closest('[data-action="toggle"], [data-action="remove"]')) return;
+      if (e.target.closest('[data-action="toggle"], [data-action="remove"], [data-action="celebrate"]')) return;
       const n = store.get('notifications', el.dataset.id);
       if (!n) return;
       if (!n.read) await store.update('notifications', n.id, { read: true });
@@ -43,6 +44,13 @@ export async function render(ctx) {
     },
     toggle: async (el) => { const n = store.get('notifications', el.dataset.id); await store.update('notifications', n.id, { read: !n.read }); },
     remove: async (el) => { await store.destroy('notifications', el.dataset.id); },
+    celebrate: async (el) => {
+      const k = parseAlertKey(el.dataset.id);
+      const b = k && store.get('birthdays', k.id);
+      if (!b) return;
+      await setCelebrated(k.id, k.year, true);
+      toast(`🎉 ${b.name}’s birthday is marked as celebrated.`, 'success');
+    },
     'read-all': async () => { await markAllRead(); toast('All notifications marked as read.', 'success'); },
     'clear-read': async () => {
       const read = store.all('notifications').filter((n) => n.read);
@@ -72,10 +80,21 @@ export async function render(ctx) {
         <div class="stat-icon ${t.tone}" style="width:36px;height:36px">${icon(t.icon, 'sm')}</div>
         <div class="main-text"><div class="title">${n.title} ${n.read ? '' : raw('<span class="badge primary">New</span>')} ${n.missed ? raw('<span class="badge warning">Missed</span>') : ''}</div>
           <div class="small muted">${n.body}</div><div class="meta" title="${fmtDateTime(n.createdAt)}">${t.label} · ${fmtRelative(n.createdAt)}</div></div>
+        ${celebrateButton(n)}
         <button class="icon-btn sm" data-action="toggle" data-id="${n.id}" aria-label="${n.read ? 'Mark as unread' : 'Mark as read'}" title="${n.read ? 'Mark as unread' : 'Mark as read'}">${icon(n.read ? 'mail' : 'check', 'sm')}</button>
         <button class="icon-btn sm" data-action="remove" data-id="${n.id}" aria-label="Delete" title="Delete">${icon('x', 'sm')}</button></div>`; })}</div></div>`)}`);
   }
 
   draw();
-  ctx.watch(['notifications'], draw);
+  ctx.watch(['notifications', 'birthdays'], draw);
+}
+
+/** Birthday alerts get a "Mark as celebrated" button until that year's birthday is marked. */
+function celebrateButton(n) {
+  if (n.type !== 'birthday') return '';
+  const k = parseAlertKey(n.id);
+  const b = k && store.get('birthdays', k.id);
+  if (!b || b.deletedAt) return '';
+  if (isCelebrated(b, k.year)) return html`<span class="badge success">${icon('checkCircle', 'sm')} Celebrated</span>`;
+  return html`<button class="btn btn-xs" data-action="celebrate" data-id="${n.id}">${icon('sparkles', 'sm')} Mark as celebrated</button>`;
 }

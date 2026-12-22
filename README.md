@@ -25,7 +25,8 @@ encrypted Personal Vault for passwords, identity documents, financial records an
 | Documents | File manager: folders and sub-folders, upload with drag and drop, rename, move, copy, download, bulk actions, search, filter, sort, preview, properties. |
 | Media Library | Photos, videos and audio grouped by month, favourites, viewer, turn media into memories. |
 | Memories & History | Timeline of life events grouped by year and month, "on this day", people, places, moods, attached media, archive. |
-| Reminders & Notifications | Custom and automatic reminders (schedule, deadlines, follow-ups, document expiry, password age), snooze, repeat, in-app and browser notifications. |
+| Reminders & Notifications | Custom and automatic reminders (schedule, deadlines, follow-ups, document expiry, password age, birthdays), snooze, repeat, in-app and browser notifications. |
+| Birthdays | Yearly birthday calendar (year optional), upcoming list, reminders a week, a day, an hour or 10 minutes before and when it starts, "mark as celebrated", optional alerts while the installed app is closed. |
 | Search | One search across the whole workspace; vault titles only while the vault is unlocked; secret values are never searched. |
 | Reports | Productivity and activity reports for 7/30/90 days, month, year; CSV export and print. |
 | Storage, Recycle Bin | Quota, usage by type, largest files, clean-up; deleted items kept for a configurable retention period. |
@@ -61,7 +62,7 @@ See [INSTALLATION_GUIDE.md](INSTALLATION_GUIDE.md) to connect your own Firebase 
 ## Tests
 
 - **Unit tests** (crypto, recurrence, validation, escaping, CSV, file checks, ZIP): serve the folder and
-  open http://localhost:5180/tests/unit.html. 68 tests, all passing at release.
+  open http://localhost:5180/tests/unit.html. 97 tests, all passing at release.
 - **Security-rule tests**: `powershell -ExecutionPolicy Bypass -File tests\rules-anonymous.ps1`
   checks that signed-out access is refused. Cross-account tests are listed in [SECURITY.md](SECURITY.md#tests).
 
@@ -69,7 +70,7 @@ See [INSTALLATION_GUIDE.md](INSTALLATION_GUIDE.md) to connect your own Firebase 
 
 ```
 index.html               app shell (Content-Security-Policy, fonts, module entry)
-sw.js                    service worker: notification clicks only, no caching
+sw.js                    service worker: notification clicks and closed-app birthday alerts, no caching
 manifest.webmanifest     install metadata
 firestore.rules          database security rules (publish in the Firebase console)
 assets/css/app.css       design system and layout (light and dark)
@@ -95,7 +96,8 @@ tests/                   unit tests and rule tests
 - **Reminders run in the browser.** They fire while MY P.A. is open in a tab on any of your
   devices. Missed reminders from the last 48 hours are shown as "missed" the next time you open it.
   There are no email, SMS or push notifications while every tab is closed (that needs a paid server
-  component).
+  component). The one exception is birthdays: an installed app on Chrome or Edge can show them
+  while closed, if you turn that on (the browser decides when it checks, so they can come late).
 - **Files are stored in Firestore** in 900 KB pieces, because Cloud Storage needs a paid plan.
   Google encrypts all stored data at rest; secret files in the vault are additionally encrypted on
   your device. Limits: 50 MB per file, 100 MB per account by default.

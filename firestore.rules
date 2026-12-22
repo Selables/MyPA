@@ -38,7 +38,21 @@ service cloud.firestore {
     function str(v, max) { return v is string && v.size() <= max; }
     function optStr(d, k, max) { return !(k in d) || d[k] == null || str(d[k], max); }
 
-    function RECORDS() { return ['schedules', 'activities', 'meetings', 'contacts', 'memories', 'reminders', 'notifications', 'folders', 'vault']; }
+    function RECORDS() { return ['schedules', 'activities', 'meetings', 'contacts', 'memories', 'reminders', 'notifications', 'folders', 'vault', 'birthdays']; }
+
+    // Birthdays: a name and a real day/month; the birth year is optional and never in the future.
+    function validBirthday(d) {
+      return str(d.get('name', null), 120) && d.name.size() > 0
+        && d.get('month', 0) is int && d.month >= 1 && d.month <= 12
+        && d.get('day', 0) is int && d.day >= 1
+        && d.day <= (d.month == 2 ? 29 : (d.month in [4, 6, 9, 11] ? 30 : 31))
+        && (d.get('year', null) == null || (d.year is int && d.year >= 1900 && d.year <= request.time.year()))
+        && optStr(d, 'relationship', 40)
+        && optStr(d, 'time', 5)
+        && optStr(d, 'notes', 2000)
+        && (d.get('alerts', null) == null || (d.alerts is list && d.alerts.size() <= 8))
+        && (d.get('celebratedYears', null) == null || (d.celebratedYears is list && d.celebratedYears.size() <= 30));
+    }
 
     function validRecord(coll, d) {
       return d.keys().size() <= 60 && (
@@ -46,6 +60,7 @@ service cloud.firestore {
         || (coll == 'contacts' && str(d.get('name', null), 120) && d.name.size() > 0)
         || (coll == 'folders' && str(d.get('name', null), 120) && d.name.size() > 0 && (d.get('parentId', null) == null || d.parentId is string))
         || (coll == 'notifications' && str(d.get('title', null), 200) && optStr(d, 'body', 500))
+        || (coll == 'birthdays' && validBirthday(d))
         || (coll == 'vault' && d.get('kind', '') in ['credential', 'record', 'identity', 'financial']
             && d.get('iv', null) is bytes && d.iv.size() == 12
             && d.get('ct', null) is bytes && d.ct.size() <= 524288)
@@ -69,7 +84,7 @@ service cloud.firestore {
       allow delete: if isOwner(uid);
 
       // Records: schedules, activities, meetings, contacts, memories, reminders,
-      // notifications, folders and (encrypted) vault entries.
+      // notifications, folders, (encrypted) vault entries and birthdays.
       match /{coll}/{id} {
         allow read: if isOwner(uid) && coll in RECORDS();
         allow create, update: if isOwner(uid) && coll in RECORDS() && validRecord(coll, request.resource.data);

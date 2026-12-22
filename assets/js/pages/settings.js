@@ -238,7 +238,7 @@ async function exportJson(btn) {
       account: { uid: user.uid, email: user.email, displayName: p.displayName || '', prefs: p.prefs || {} },
       usage: store.usage()
     };
-    for (const c of ['schedules', 'activities', 'meetings', 'contacts', 'memories', 'reminders', 'notifications', 'folders']) out[c] = plain(store.all(c, { deleted: true }));
+    for (const c of ['schedules', 'activities', 'meetings', 'contacts', 'memories', 'reminders', 'notifications', 'folders', 'birthdays']) out[c] = plain(store.all(c, { deleted: true }));
     out.files = store.all('files', { deleted: true }).map((f) => plain({ ...f, thumb: undefined }));
     if (includeVault === 'decrypted') out.vault = { mode: 'decrypted', items: vault.entries(null, { deleted: true }) };
     else out.vault = { mode: 'encrypted', note: 'AES-256-GCM ciphertext; decrypt with your vault key in MY P.A.', meta: plain(store.vaultMeta()), items: plain(store.all('vault', { deleted: true })) };
@@ -296,7 +296,7 @@ async function deleteAccount() {
       for (let i = 0; i < (f.chunkCount || 0); i++) ops.push(F.doc(db, 'users', uid, 'files', f.id, 'chunks', String(i)));
       ops.push(F.doc(db, 'users', uid, 'files', f.id));
     }
-    for (const c of ['schedules', 'activities', 'meetings', 'contacts', 'memories', 'reminders', 'notifications', 'folders', 'vault']) {
+    for (const c of ['schedules', 'activities', 'meetings', 'contacts', 'memories', 'reminders', 'notifications', 'folders', 'vault', 'birthdays']) {
       const snap = await F.getDocs(F.collection(db, 'users', uid, c));
       snap.docs.forEach((d) => ops.push(d.ref));
     }

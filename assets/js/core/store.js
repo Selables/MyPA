@@ -6,7 +6,7 @@
 // dashboard, search and calendar work instantly and stay current across devices.
 import { auth, db, F } from './firebase.js';
 
-export const COLLECTIONS = ['schedules', 'activities', 'meetings', 'contacts', 'memories', 'reminders', 'notifications', 'folders', 'files', 'vault'];
+export const COLLECTIONS = ['schedules', 'activities', 'meetings', 'contacts', 'memories', 'reminders', 'notifications', 'folders', 'files', 'vault', 'birthdays'];
 
 const state = {
   uid: null,
