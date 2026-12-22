@@ -111,6 +111,15 @@ Firefox), `showInstallHelp()` with platform-specific steps; `isInstalled()`, `ca
 `installAvailable()`, `platform()`, `onInstallChange(cb)`, and `mountInstallButton(el, opts)`
 which keeps an "Install app" button in sync.
 
+## `update.js` — staying on the current release
+
+`watchForUpdates()` (called at start-up) checks the published `config.js` version 15 seconds
+after start, whenever the window comes back into view, and every 10 minutes, and shows a "new
+version is ready" bar with a Reload button. `checkForUpdate({ force })` returns the newer version or
+`null`; `reloadFresh()` downloads every loaded script and stylesheet again (bypassing the browser's
+10-minute cache) and reloads. `compareVersions(a, b)` and `versionIn(text)` are pure helpers.
+The router's error screen offers **Reload app** (`reloadFresh`) next to **Try again**.
+
 ## `bin.js` — recycle bin
 
 `binItems()`, `restoreItem(col, id)`, `purgeItem(col, id)`, `emptyBin(items)`,

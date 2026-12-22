@@ -20,7 +20,7 @@ export const APP = {
   fullName: 'MY P.A. — Personal Assistant',
   tagline: 'Your Personal Life. Your Records. Your Digital Space.',
   mission: 'One platform. Your entire personal digital space.',
-  version: '1.3.1',
+  version: '1.3.2',
 
   // Files are stored as chunks in Firestore (Cloud Storage is not available on the Spark plan).
   // These limits are mirrored in firestore.rules; change both together.

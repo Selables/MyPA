@@ -14,6 +14,7 @@ import { icon } from './core/icons.js';
 import { toast, toastError, avatar, progressBar, dialogOpen, closeDialogs, passwordInput } from './core/ui.js';
 import { setTimePrefs, fmtRelative, deviceTz } from './core/time.js';
 import { initInstall, mountInstallButton, promptInstall, isInstalled } from './core/install.js';
+import { watchForUpdates, checkForUpdate, reloadFresh } from './core/update.js';
 
 const appEl = document.getElementById('app');
 
@@ -102,6 +103,7 @@ function displayName() {
 // ---------- boot ----------
 async function boot() {
   initInstall();
+  watchForUpdates();
   if ('serviceWorker' in navigator && location.protocol !== 'file:') {
     navigator.serviceWorker.register('sw.js').catch((e) => console.info('service worker not registered', e.message));
     navigator.serviceWorker.addEventListener('message', (e) => {
@@ -238,8 +240,16 @@ async function route() {
   } catch (e) {
     if (token !== routeToken) return;
     console.error(e);
-    mount(root, html`<div class="empty"><div class="empty-icon">${icon('alert')}</div><h3>This page could not be loaded</h3><p>${e.userMessage || e.message || 'Unexpected error'}</p><button class="btn" data-reload>Try again</button></div>`);
+    mount(root, html`<div class="empty"><div class="empty-icon">${icon('alert')}</div><h3>This page could not be loaded</h3><p>${e.userMessage || e.message || 'Unexpected error'}</p>
+      <p class="small" data-update-note></p>
+      <div class="row gap-sm" style="justify-content:center"><button class="btn" data-reload>Try again</button><button class="btn btn-primary" data-fresh>${icon('refresh', 'sm')} Reload app</button></div></div>`);
     root.querySelector('[data-reload]').onclick = () => route();
+    // An open window may still hold files from before an update: "Reload app" downloads them again.
+    root.querySelector('[data-fresh]').onclick = (ev) => { ev.currentTarget.disabled = true; reloadFresh(); };
+    checkForUpdate({ force: true }).then((v) => {
+      const note = root.querySelector('[data-update-note]');
+      if (v && note && token === routeToken) note.textContent = `MY P.A. has been updated to version ${v}. Reload the app to finish updating.`;
+    });
   }
 }
 

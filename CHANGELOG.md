@@ -2,6 +2,16 @@
 
 All notable changes to MY P.A. are recorded here. Versions follow semantic versioning.
 
+## [1.3.2] — 2026-12-22
+
+### Added
+- **Update notice.** An open MY P.A. window now notices when a new version has been published
+  (when you come back to it, and every 10 minutes) and shows "A new version of MY P.A. is ready"
+  with a **Reload** button. It never reloads by itself, so nothing you are typing is lost.
+- **Reload app** button on the "This page could not be loaded" screen. It downloads every file of
+  the app again, so a window left open across an update no longer keeps failing on old files.
+  "Try again" alone could not fix that, because it reused the copy already in memory.
+
 ## [1.3.1] — 2026-12-22
 
 ### Fixed

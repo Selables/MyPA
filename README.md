@@ -45,7 +45,8 @@ the same private site in its own window, with its own icon, and it updates itsel
 | iPhone / iPad — Safari | Share → **Add to Home Screen**. |
 
 The app needs an internet connection: nothing is cached on the device, so no personal data is
-left behind in offline storage.
+left behind in offline storage. When a new version is published, an open window shows "A new
+version of MY P.A. is ready" with a **Reload** button.
 
 ## Quick start (local)
 
@@ -62,7 +63,7 @@ See [INSTALLATION_GUIDE.md](INSTALLATION_GUIDE.md) to connect your own Firebase 
 ## Tests
 
 - **Unit tests** (crypto, recurrence, validation, escaping, CSV, file checks, ZIP): serve the folder and
-  open http://localhost:5180/tests/unit.html. 97 tests, all passing at release.
+  open http://localhost:5180/tests/unit.html. 100 tests, all passing at release.
 - **Security-rule tests**: `powershell -ExecutionPolicy Bypass -File tests\rules-anonymous.ps1`
   checks that signed-out access is refused. Cross-account tests are listed in [SECURITY.md](SECURITY.md#tests).
 

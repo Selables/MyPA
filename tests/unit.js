@@ -7,6 +7,7 @@ import { _crc32, zip } from '../assets/js/core/zip.js';
 import { passwordStrength, passwordInput, field, formToObject } from '../assets/js/core/ui.js';
 import { passwordOk, maskEmail } from '../assets/js/pages/auth.js';
 import * as BD from '../assets/js/core/birthdays.js';
+import { compareVersions, versionIn } from '../assets/js/core/update.js';
 
 const results = [];
 let current = '';
@@ -185,6 +186,11 @@ eq(BD.birthdayAlerts(kofiStart - 8 * 86400000, kofiStart, [kofi]).map((a) => a.k
 eq(BD.parseAlertKey('b_abc123_2027_10'), { id: 'abc123', year: 2027, minutes: 10 }, 'alert keys can be read back');
 eq(BD.parseAlertKey('s_abc_1_2'), null, 'other notification ids are not taken for birthdays');
 ok(!BD.alertText({ id: 'x', name: '<b>x</b>', day: 1, month: 1 }, 0, 2027).title.includes('undefined'), 'alert text has no missing parts without a birth year');
+
+group('App updates');
+eq([compareVersions('1.3.2', '1.3.1'), compareVersions('1.3.1', '1.3.1'), compareVersions('1.3.1', '1.10.0'), compareVersions('2.0', '1.9.9')], [1, 0, -1, 1], 'versions compare number by number (1.10 is newer than 1.3)');
+eq(versionIn("export const APP = {\n  name: 'MY P.A.',\n  version: '1.3.2',\n};"), '1.3.2', 'the published version is read from config.js');
+eq([versionIn('version: "1.0"'), versionIn('<html>Not found</html>'), versionIn('')], [null, null, null], 'anything else gives no version, so no false update alert');
 
 // ---------- report ----------
 const pass = results.filter((r) => r.pass).length;

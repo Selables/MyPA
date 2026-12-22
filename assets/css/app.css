@@ -427,6 +427,8 @@ dialog.modal::backdrop { background: rgba(8, 12, 24, .55); backdrop-filter: blur
 .popover-head { display: flex; align-items: center; justify-content: space-between; padding: 14px 16px; border-bottom: 1px solid var(--border); }
 .popover-body { max-height: 420px; overflow-y: auto; }
 
+.update-bar { position: fixed; left: 50%; top: 14px; transform: translateX(-50%); z-index: 1001; display: flex; align-items: center; gap: 10px; width: max-content; max-width: calc(100vw - 24px); padding: 8px 8px 8px 14px; background: var(--surface); color: var(--text); border: 1px solid var(--border); border-left: 4px solid var(--primary); border-radius: 12px; box-shadow: var(--shadow-lg); font-size: 13.5px; font-weight: 600; animation: pop .2s var(--ease); }
+.update-bar > svg.icon { color: var(--primary); }
 .toasts { position: fixed; right: 18px; bottom: 18px; display: flex; flex-direction: column; gap: 10px; z-index: 1000; pointer-events: none; }
 .toast { pointer-events: auto; display: flex; gap: 10px; align-items: flex-start; min-width: 260px; max-width: 380px; padding: 12px 14px; background: var(--surface); color: var(--text); border: 1px solid var(--border); border-left: 4px solid var(--primary); border-radius: 12px; box-shadow: var(--shadow-lg); animation: pop .2s var(--ease); font-size: 13.5px; }
 .toast.success { border-left-color: var(--success); }
