@@ -23,6 +23,8 @@ $cases = @(
   @('GET',   "$base/users/someUserId/vault", $null, 'list vault items'),
   @('GET',   "$base/users/someUserId/files/f1/chunks/0", $null, 'read a file chunk'),
   @('POST',  "$base/users/someUserId/schedules?documentId=x1", '{"fields":{"title":{"stringValue":"x"}}}', 'create a schedule item'),
+  @('GET',   "$base/users/someUserId/birthdays", $null, 'list birthdays'),
+  @('POST',  "$base/users/someUserId/birthdays?documentId=b1", '{"fields":{"name":{"stringValue":"x"},"day":{"integerValue":"1"},"month":{"integerValue":"1"}}}', 'create a birthday'),
   @('GET',   "$base/quotas/someUserId", $null, 'read a quota'),
   @('PATCH', "$base/quotas/someUserId", '{"fields":{"bytes":{"integerValue":"999999999999"}}}', 'raise a quota'),
   @('GET',   "$base/anything/doc", $null, 'read an unknown collection')
