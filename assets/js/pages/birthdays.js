@@ -77,13 +77,13 @@ export async function render(ctx) {
       mount(el, html`<div class="banner warning">${icon('bell')}<div class="grow small">Turn on browser notifications to get birthday pop-ups on this device.</div><button class="btn btn-sm btn-primary" data-action="perm">Turn on</button></div>`);
     } else if (p === 'denied') {
       mount(el, html`<div class="banner warning">${icon('bell')}<div class="grow small">Browser notifications are blocked for this site, so birthday alerts appear only inside MY P.A. To get pop-ups, allow notifications in your browser’s site settings.</div></div>`);
-    } else mount(el, '');
+    } else mount(el, html``);
   }
 
   function drawToday() {
     const el = root.querySelector('[data-today]');
     const today = list().filter((b) => B.dateIn(b, parseKey(tk).y) === tk);
-    if (!today.length) { mount(el, ''); return; }
+    if (!today.length) { mount(el, html``); return; }
     const y = parseKey(tk).y;
     mount(el, html`<div class="bday-today">${today.map((b) => {
       const age = B.ageIn(b, y);

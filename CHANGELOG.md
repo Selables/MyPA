@@ -2,6 +2,12 @@
 
 All notable changes to MY P.A. are recorded here. Versions follow semantic versioning.
 
+## [1.3.1] — 2026-12-22
+
+### Fixed
+- The Birthdays page failed to open ("This page could not be loaded") when there was no birthday
+  today, for example before the first birthday was added.
+
 ## [1.3.0] — 2026-12-22
 
 ### Added
