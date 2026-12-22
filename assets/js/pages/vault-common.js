@@ -13,7 +13,7 @@ import { notify } from '../core/reminders.js';
 import { audit } from '../core/audit.js';
 import { html, raw, mount, formatBytes, sortBy, safeHref, downloadBlob, parseTags } from '../core/utils.js';
 import { icon } from '../core/icons.js';
-import { openModal, formModal, field, toast, toastError, confirmDialog, setBusy, strengthMeter, emptyState, passwordStrength } from '../core/ui.js';
+import { openModal, formModal, field, toast, toastError, confirmDialog, setBusy, strengthMeter, emptyState, passwordStrength, passwordInput } from '../core/ui.js';
 import { fmtDate, fmtDateTime, todayKey, isKey, daysBetween } from '../core/time.js';
 
 export const KIND_LABELS = { credential: 'Password', record: 'Personal record', identity: 'Identity document', financial: 'Financial record' };
@@ -73,8 +73,7 @@ function renderLocked(root, { title, sub }) {
       <h2>Your vault is locked</h2>
       <p class="muted mt-1">Enter your vault master password. It is different from your sign-in password and is never sent anywhere: it unlocks your encryption key on this device only.</p>
       <form class="form mt-3" data-unlock novalidate>
-        <div class="input-group"><input class="input" type="password" name="master" placeholder="Master password" autocomplete="off" required autofocus aria-label="Master password">
-          <div class="addon"><button type="button" class="icon-btn sm" data-toggle aria-label="Show password">${icon('eye')}</button></div></div>
+        ${passwordInput({ name: 'master', placeholder: 'Master password', attrs: 'required autofocus aria-label="Master password"' })}
         <div class="danger-text small hidden" data-wait></div>
         <button class="btn btn-primary btn-block" type="submit">${icon('unlock')} Unlock vault</button>
       </form>
@@ -89,11 +88,6 @@ function renderLocked(root, { title, sub }) {
   };
   showWait();
   const timer = setInterval(() => { if (!document.body.contains(form)) clearInterval(timer); else showWait(); }, 1000);
-  root.querySelector('[data-toggle]').onclick = (e) => {
-    const inp = form.master;
-    inp.type = inp.type === 'password' ? 'text' : 'password';
-    mount(e.currentTarget, html`${icon(inp.type === 'password' ? 'eye' : 'eyeOff')}`);
-  };
   form.addEventListener('submit', async (e) => {
     e.preventDefault();
     if (!form.master.value) { form.master.focus(); return; }
@@ -126,7 +120,7 @@ function renderSetup(root, { title, sub }) {
       <div class="banner warning mt-3">${icon('alert')}<div class="grow small"><b>MY P.A. cannot see or reset your master password.</b> If you forget it, the only way back in is the recovery key you'll be shown in the next step. Without either, the vault contents cannot be recovered by anyone.</div></div>
       <form class="form mt-2" data-setup novalidate>
         <div class="field"><label for="vm1">Master password <span class="req">*</span></label>
-          <input class="input" id="vm1" type="password" name="master" autocomplete="new-password" required minlength="10">
+          ${passwordInput({ id: 'vm1', name: 'master', autocomplete: 'new-password', attrs: 'required minlength="10"' })}
           <div data-meter>${strengthMeter('')}</div>
           <div class="hint">Use at least 10 characters. A long passphrase of several unrelated words is strong and easy to remember. Don't reuse your sign-in password.</div></div>
         ${field({ label: 'Confirm master password', name: 'confirm', type: 'password', required: true, autocomplete: 'new-password' })}
@@ -190,7 +184,7 @@ export function recoverFlow() {
     title: 'Recover your vault', icon: 'key', submitLabel: 'Recover vault',
     body: html`<p class="muted">Enter the recovery key you saved when you created the vault, then choose a new master password.</p>
       ${field({ label: 'Recovery key', name: 'key', required: true, placeholder: 'XXXX-XXXX-XXXX-…', attrs: 'autocomplete="off" spellcheck="false" autofocus' })}
-      <div class="field"><label>New master password <span class="req">*</span></label><input class="input" type="password" name="master" required autocomplete="new-password"><div data-meter>${strengthMeter('')}</div></div>
+      <div class="field"><label>New master password <span class="req">*</span></label>${passwordInput({ name: 'master', autocomplete: 'new-password', attrs: 'required' })}<div data-meter>${strengthMeter('')}</div></div>
       ${field({ label: 'Confirm new master password', name: 'confirm', type: 'password', required: true, autocomplete: 'new-password' })}`,
     onMount: (api) => {
       const f = api.form;
@@ -320,7 +314,9 @@ export function customFieldRow(f = { label: '', type: 'text', value: '' }) {
   return html`<div class="field-row" data-cf>
     <input class="input" name="cf_label[]" placeholder="Label" value="${f.label}" maxlength="80" aria-label="Field label">
     <select class="select" name="cf_type[]" aria-label="Field type">${FIELD_TYPES.map((t) => html`<option value="${t.value}" ${t.value === f.type ? raw('selected') : ''}>${t.label}</option>`)}</select>
-    ${f.type === 'multiline' ? html`<textarea class="textarea" rows="2" name="cf_value[]" placeholder="Value" aria-label="Field value">${f.value}</textarea>` : html`<input class="input" type="${inputType}" name="cf_value[]" placeholder="Value" value="${f.value}" autocomplete="off" aria-label="Field value">`}
+    ${f.type === 'multiline' ? html`<textarea class="textarea" rows="2" name="cf_value[]" placeholder="Value" aria-label="Field value">${f.value}</textarea>`
+      : f.type === 'secret' ? passwordInput({ name: 'cf_value[]', value: f.value, placeholder: 'Value', what: 'value', attrs: 'aria-label="Field value"' })
+      : html`<input class="input" type="${inputType}" name="cf_value[]" placeholder="Value" value="${f.value}" autocomplete="off" aria-label="Field value">`}
     <button type="button" class="icon-btn sm" data-cf-remove aria-label="Remove field">${icon('x', 'sm')}</button>
   </div>`;
 }
@@ -373,7 +369,6 @@ export function editEntry(kind, id = null, { template = null } = {}) {
       <div class="form-row">${field({ label: 'Tags', name: 'tags', value: (d.tags || []).join(', '), hint: 'Separate tags with commas.' })}<div class="field" style="align-content:end">${field({ label: 'Favourite', name: 'favorite', type: 'switch', value: d.favorite })}</div></div>`,
     onMount: (api) => {
       wireCustomFields(api.dlg);
-      wireSecretToggles(api.dlg);
       if (kind === 'record' && !e) {
         api.form.category.addEventListener('change', (ev) => {
           const box = api.dlg.querySelector('[data-cf-list]');
@@ -400,21 +395,11 @@ function chunkPairs(arr) { const out = []; for (let i = 0; i < arr.length; i += 
 function fixedControl(k, label, type, opts, value) {
   if (type === 'select') return field({ label, name: k, type: 'select', options: opts, value: value || opts[0] });
   if (type === 'secret') {
-    return html`<div class="field"><label>${label}</label><div class="input-group"><input class="input secret" type="password" name="${k}" value="${value || ''}" autocomplete="off" maxlength="500">
-      <div class="addon"><button type="button" class="icon-btn sm" data-show-secret aria-label="Show">${icon('eye', 'sm')}</button></div></div></div>`;
+    return html`<div class="field"><label>${label}</label>${passwordInput({ name: k, value: value || '', cls: 'secret', what: String(label).toLowerCase(), attrs: 'maxlength="500"' })}</div>`;
   }
   return field({ label, name: k, type: type === 'url' ? 'url' : type, value: value || '', attrs: 'maxlength="500"' });
 }
 
-export function wireSecretToggles(el) {
-  el.addEventListener('click', (e) => {
-    const b = e.target.closest('[data-show-secret]');
-    if (!b) return;
-    const inp = b.closest('.input-group').querySelector('input');
-    inp.type = inp.type === 'password' ? 'text' : 'password';
-    mount(b, html`${icon(inp.type === 'password' ? 'eye' : 'eyeOff', 'sm')}`);
-  });
-}
 
 /** Read-only detail dialog for identity, financial and record entries. */
 export function showEntry(id, { onEdit } = {}) {

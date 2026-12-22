@@ -6,7 +6,7 @@ import { auth, A } from '../core/firebase.js';
 import { audit, loadAudit, AUDIT_LABELS, deviceLabel } from '../core/audit.js';
 import { html, mount, toCSV, downloadBlob, matches } from '../core/utils.js';
 import { icon } from '../core/icons.js';
-import { field, formModal, toast, toastError, setBusy, confirmDialog, strengthMeter, emptyState, openModal, dialogOpen } from '../core/ui.js';
+import { field, formModal, toast, toastError, setBusy, confirmDialog, strengthMeter, emptyState, openModal, dialogOpen, passwordInput } from '../core/ui.js';
 import { fmtDateTime, fmtRelative } from '../core/time.js';
 import { APP } from '../config.js';
 import { reauthenticate, passwordOk, passwordRules } from './auth.js';
@@ -139,7 +139,7 @@ export async function render(ctx) {
       title: 'Change master password', icon: 'key', submitLabel: 'Change master password',
       body: html`<p class="muted small">Your data key does not change; it is re-wrapped under the new master password. Your recovery key keeps working.</p>
         ${field({ label: 'Current master password', name: 'current', type: 'password', required: true, autocomplete: 'off', attrs: 'autofocus' })}
-        <div class="field"><label>New master password <span class="req">*</span></label><input class="input" type="password" name="next" required autocomplete="new-password"><div data-meter>${strengthMeter('')}</div></div>
+        <div class="field"><label>New master password <span class="req">*</span></label>${passwordInput({ name: 'next', autocomplete: 'new-password', attrs: 'required' })}<div data-meter>${strengthMeter('')}</div></div>
         ${field({ label: 'Confirm new master password', name: 'confirm', type: 'password', required: true, autocomplete: 'new-password' })}`,
       onMount: (api) => api.form.next.addEventListener('input', () => mount(api.dlg.querySelector('[data-meter]'), strengthMeter(api.form.next.value))),
       onSubmit: async (d) => {
@@ -197,7 +197,7 @@ function changePassword() {
   return formModal({
     title: 'Change sign-in password', icon: 'key', submitLabel: 'Change password',
     body: html`${field({ label: 'Current password', name: 'current', type: 'password', required: true, autocomplete: 'current-password', attrs: 'autofocus' })}
-      <div class="field"><label>New password <span class="req">*</span></label><input class="input" type="password" name="next" required autocomplete="new-password"><div data-meter>${strengthMeter('')}</div><div data-rules>${passwordRules('')}</div></div>
+      <div class="field"><label>New password <span class="req">*</span></label>${passwordInput({ name: 'next', autocomplete: 'new-password', attrs: 'required' })}<div data-meter>${strengthMeter('')}</div><div data-rules>${passwordRules('')}</div></div>
       ${field({ label: 'Confirm new password', name: 'confirm', type: 'password', required: true, autocomplete: 'new-password' })}`,
     onMount: (api) => api.form.next.addEventListener('input', () => {
       mount(api.dlg.querySelector('[data-meter]'), strengthMeter(api.form.next.value));

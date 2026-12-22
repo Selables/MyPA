@@ -226,8 +226,17 @@ export const uploadQueue = () => queue;
 export function onQueueChange(cb) { qListeners.add(cb); return () => qListeners.delete(cb); }
 const qNotify = () => qListeners.forEach((cb) => cb(queue));
 
+// The progress panel shows real names, including those of secret files. When the vault locks,
+// finished secret-file rows lose their names so nothing from the vault stays on screen.
+vault.onVaultChange(() => {
+  if (vault.isUnlocked()) return;
+  let changed = false;
+  for (const it of queue) if (it.inVault && it.name !== 'Encrypted file') { it.name = 'Encrypted file'; it.error = it.error ? 'Upload failed' : ''; changed = true; }
+  if (changed) qNotify();
+});
+
 export async function enqueueUploads(fileList, opts = {}) {
-  const items = Array.from(fileList).map((f) => ({ id: Math.random().toString(36).slice(2), name: f.name, size: f.size, progress: 0, status: 'queued', error: '', file: f }));
+  const items = Array.from(fileList).map((f) => ({ id: Math.random().toString(36).slice(2), name: f.name, size: f.size, progress: 0, status: 'queued', error: '', file: f, inVault: !!opts.inVault }));
   queue.push(...items);
   qNotify();
   const ids = [];

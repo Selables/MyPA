@@ -180,8 +180,10 @@ export async function render(ctx) {
       });
       draw();
       const p = ctx.params;
-      if (p.open && vault.entry(p.open)) { showEntry(p.open); ctx.setQuery({ tab: ui.tab === 'overview' ? '' : ui.tab }); }
-      if (p.new === 'identity' || p.new === 'financial') editEntry(p.new);
+      const openId = p.open, newKind = p.new;
+      if (openId || newKind) ctx.setQuery({ tab: ui.tab === 'overview' ? '' : ui.tab });
+      if (openId && vault.entry(openId)) showEntry(openId);
+      if (newKind === 'identity' || newKind === 'financial') editEntry(newKind);
       return { refresh: draw };
     }
   });

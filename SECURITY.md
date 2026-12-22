@@ -99,7 +99,18 @@ access it.
   authentication to be enabled for the Firebase project. It is an Identity Platform feature, which
   the Firebase console showed as "Upgrade to enable" when this installation was set up. Until it is
   enabled, enrolment shows an explicit "not enabled for this installation" message.
-- Inactivity lock screen (default 30 min) and separate vault auto-lock (default 5 min).
+- Inactivity lock screen (default 30 min) and separate vault auto-lock (default 5 min). The app
+  lock is remembered on the device (only the account id, in `localStorage`), so reloading the page
+  or opening a new tab shows the lock screen again; a fresh sign-in or signing out clears it.
+  Locking closes any open dialog, so decrypted details never stay on screen.
+- **Forgot password on the lock screen** sends the reset link to the signed-in account's own
+  address (shown masked) without signing out; the request is recorded in the security log. A
+  reset revokes the account's refresh tokens, so if the lock screen stays open long enough for
+  the current ID token to expire, Firebase signs the session out and the new password is
+  entered on the sign-in page instead.
+- Every password field has a show/hide eye. Password fields have spell-check, autocorrect and
+  autocapitalisation off, so a password shown in plain text is never sent to a browser's online
+  spelling service, and passwords are read exactly as typed (never trimmed).
 - The list of other active sessions/devices cannot be read from the browser with Firebase; the
   security page shows the current session and the sign-in history from the audit log, and offers
   sign-out. Changing the password revokes other sessions' refresh tokens.

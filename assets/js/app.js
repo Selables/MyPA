@@ -10,7 +10,7 @@ import { purgeExpired } from './core/bin.js';
 import { audit } from './core/audit.js';
 import { html, raw, mount, $, $$, formatBytes, pct } from './core/utils.js';
 import { icon } from './core/icons.js';
-import { toast, toastError, avatar, progressBar, dialogOpen } from './core/ui.js';
+import { toast, toastError, avatar, progressBar, dialogOpen, closeDialogs, passwordInput } from './core/ui.js';
 import { setTimePrefs, fmtRelative, deviceTz } from './core/time.js';
 import { initInstall, mountInstallButton, promptInstall, isInstalled } from './core/install.js';
 
@@ -137,9 +137,18 @@ async function onAuth(u) {
       renderVaultDot();
       const now = vault.isUnlocked();
       if (now && !wasUnlocked) import('./pages/vault-common.js').then((m) => m.checkVaultAlerts()).catch((e) => console.warn('vault alerts', e));
+      // Locking must also remove any decrypted details still shown in a dialog.
+      if (!now && wasUnlocked) closeDialogs();
       wasUnlocked = now;
     }));
-    session.startSession({ onAppLock: showLockScreen, onVaultLock: () => toast('Your vault was locked after a period of inactivity.', 'info') });
+    session.startSession({
+      onAppLock: () => {
+        closeDialogs();
+        // The lock is remembered across reloads, so a lock screen that failed to draw would leave
+        // a blank app. Signing out instead is the safe fallback: the password is needed either way.
+        showLockScreen().catch((e) => { console.error(e); signOut(); });
+      },
+      onVaultLock: () => toast('Your vault was locked after a period of inactivity.', 'info') });
     reminders.startEngine().catch((e) => console.warn('reminder engine', e));
     store.whenReady().then(() => purgeExpired()).then((n) => { if (n) toast(`${n} item(s) older than your retention period were removed from the recycle bin.`, 'info'); }).catch((e) => console.warn('bin maintenance', e.code || e));
     const { path } = parseHash();
@@ -182,6 +191,8 @@ function runCleanup() {
 async function route() {
   const token = ++routeToken;
   const { path, params } = parseHash();
+  // Dialogs belong to the page that opened them.
+  closeDialogs();
   if (!currentUser) {
     const auth = await import('./pages/auth.js');
     if (token !== routeToken) return;
@@ -228,7 +239,14 @@ async function route() {
 function makeContext(root, path, params) {
   return {
     root, path, params,
-    navigate, setQuery,
+    navigate,
+    /** Replace the query string without re-rendering, and keep ctx.params in step with it, so
+     *  one-time parameters (new=…, open=…) are not acted on again, e.g. after a vault unlock. */
+    setQuery(p) {
+      setQuery(p);
+      for (const k of Object.keys(params)) delete params[k];
+      for (const [k, v] of Object.entries(p)) if (v !== undefined && v !== null && v !== '') params[k] = String(v);
+    },
     user: () => currentUser,
     refresh: () => route(),
     /** Re-run fn whenever one of the named store collections changes; removed on navigation. */
@@ -463,7 +481,7 @@ function renderUploads(queue) {
 }
 
 // ---------- lock screen ----------
-async function showLockScreen() {
+export async function showLockScreen() {
   runCleanup();
   const content = $('#content');
   if (content) content.replaceChildren();
@@ -475,13 +493,44 @@ async function showLockScreen() {
     <h2>Welcome back, ${displayName().split(' ')[0]}</h2>
     <p class="muted mt-1">MY P.A. was locked after a period of inactivity. Enter your account password to continue.</p>
     <form class="form mt-2" data-unlock>
-      <input class="input" type="password" name="password" placeholder="Account password" autocomplete="current-password" required autofocus>
+      ${passwordInput({ name: 'password', placeholder: 'Account password', autocomplete: 'current-password', attrs: 'required autofocus aria-label="Account password"' })}
+      <div class="lock-forgot"><button type="button" class="link-btn small" data-forgot>Forgot password?</button></div>
+      <div data-reset-msg></div>
       <button class="btn btn-primary btn-block" type="submit">${icon('unlock')} Unlock</button>
     </form>
     <button class="btn btn-ghost btn-block mt-1" data-out>Sign out instead</button>
   </div>`);
   document.body.appendChild(el);
+  // autofocus is ignored for content added after the page loaded.
+  el.querySelector('input[name=password]').focus();
   el.querySelector('[data-out]').onclick = () => { el.remove(); signOut(); };
+  // Forgot password: email a reset link to this account without signing out. After choosing a
+  // new password from the email, the user types it here to unlock.
+  const forgot = el.querySelector('[data-forgot]');
+  let cooldown = null;
+  forgot.onclick = async () => {
+    forgot.disabled = true;
+    try {
+      const authPage = await import('./pages/auth.js');
+      const sentTo = await authPage.sendResetToSelf();
+      mount(el.querySelector('[data-reset-msg]'), html`<div class="banner success small lock-reset" role="status">${icon('mail')}<div class="grow">
+        We sent a password reset link to <b>${authPage.maskEmail(sentTo)}</b>. Open it and choose a new password, then come back here and enter the new password to unlock.
+        <div class="muted mt-1">Not there after a few minutes? Check your spam folder. Your vault master password is not changed.</div></div></div>`);
+      let left = 60;
+      forgot.textContent = `Resend link in ${left}s`;
+      cooldown = setInterval(() => {
+        left -= 1;
+        if (!document.body.contains(forgot)) { clearInterval(cooldown); return; }
+        if (left > 0) { forgot.textContent = `Resend link in ${left}s`; return; }
+        clearInterval(cooldown);
+        forgot.textContent = 'Resend reset link';
+        forgot.disabled = false;
+      }, 1000);
+    } catch (err) {
+      toastError(err);
+      forgot.disabled = false;
+    }
+  };
   el.querySelector('[data-unlock]').onsubmit = async (e) => {
     e.preventDefault();
     const btn = e.target.querySelector('button');

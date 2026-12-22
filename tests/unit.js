@@ -4,8 +4,8 @@ import { _test as C } from '../assets/js/core/crypto.js';
 import * as T from '../assets/js/core/time.js';
 import { classify, sniff, extOf } from '../assets/js/core/files.js';
 import { _crc32, zip } from '../assets/js/core/zip.js';
-import { passwordStrength } from '../assets/js/core/ui.js';
-import { passwordOk } from '../assets/js/pages/auth.js';
+import { passwordStrength, passwordInput, field, formToObject } from '../assets/js/core/ui.js';
+import { passwordOk, maskEmail } from '../assets/js/pages/auth.js';
 
 const results = [];
 let current = '';
@@ -137,6 +137,27 @@ eq(Array.from(zb.slice(0, 4)), [0x50, 0x4b, 0x03, 0x04], 'starts with a local fi
 const zs = td.decode(zb);
 ok(zs.includes('a/b (2).txt'), 'duplicate names are made unique');
 ok(!zs.includes('../'), 'path traversal is stripped from entry names');
+
+group('Password fields (show/hide eye)');
+const pf = document.createElement('form');
+pf.innerHTML = passwordInput({ name: 'pw', value: '  spaced secret  ' }).s + field({ label: 'Confirm', name: 'confirm', type: 'password' }).s;
+document.body.appendChild(pf);
+const pin = pf.querySelector('[name=pw]'), eye = pf.querySelector('[data-pw-eye]');
+ok(pin.type === 'password' && !!eye, 'password inputs render hidden, with an eye button');
+eq(pf.querySelectorAll('[data-pw-eye]').length, 2, 'field({ type: "password" }) gets an eye too');
+ok(pin.getAttribute('spellcheck') === 'false', 'spellcheck is off, so a shown password is never sent to a spelling service');
+eye.click();
+ok(pin.type === 'text' && eye.getAttribute('aria-label') === 'Hide password' && eye.getAttribute('aria-pressed') === 'true', 'the eye shows the password and updates its label');
+eq(formToObject(pf).pw, '  spaced secret  ', 'a shown password is read exactly, without trimming');
+eye.click();
+ok(pin.type === 'password' && eye.getAttribute('aria-label') === 'Show password', 'a second click hides it again');
+pf.remove();
+eq(html`${passwordInput({ name: 'x', value: '"><img src=x onerror=a()>' })}`.s.includes('<img'), false, 'values in password inputs are escaped');
+
+group('Lock screen password reset');
+eq(maskEmail('selablesmcbilbert@gmail.com'), 'se••••••••@gmail.com', 'masks the mailbox name and keeps the domain');
+eq(maskEmail('a@x.com'), '•••@x.com', 'one-letter mailbox names are hidden completely');
+eq(maskEmail('not-an-email'), '•••', 'non-addresses reveal nothing');
 
 // ---------- report ----------
 const pass = results.filter((r) => r.pass).length;

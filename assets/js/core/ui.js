@@ -71,6 +71,15 @@ export function openModal({ title, body, footer = null, size = '', onMount = nul
 export const dialogOpen = () => openDialogs > 0;
 
 /**
+ * Close every open dialog that the user could dismiss (used on navigation, vault lock and app
+ * lock, so decrypted details never stay on screen). Non-dismissible dialogs — such as the
+ * one-time recovery key — stay open.
+ */
+export function closeDialogs() {
+  document.querySelectorAll('dialog[open]').forEach((d) => d.dispatchEvent(new Event('cancel', { cancelable: true })));
+}
+
+/**
  * A dialog that wraps its body in a <form>. onSubmit(data, api) may return false to keep
  * the dialog open; thrown errors are shown and keep it open.
  */
@@ -147,7 +156,8 @@ export function formToObject(form) {
     } else if (n.endsWith('[]')) {
       const k = n.slice(0, -2); out[k] = out[k] || []; out[k].push(el.value);
     } else {
-      out[n] = el.type === 'password' ? el.value : el.value.trim();
+      // Passwords are never trimmed, including while they are shown as plain text.
+      out[n] = el.type === 'password' || el.hasAttribute('data-pw') ? el.value : el.value.trim();
     }
   }
   return out;
@@ -187,6 +197,8 @@ export function field({ label = '', name, type = 'text', value = '', required = 
     return html`<label class="switch ${cls}"><input type="checkbox" ${common} ${value ? raw('checked') : ''}><span class="track"></span><span>${label}</span></label>`;
   } else if (type === 'checkbox') {
     return html`<label class="check ${cls}"><input type="checkbox" ${common} ${value ? raw('checked') : ''}><span>${label}</span></label>`;
+  } else if (type === 'password') {
+    control = passwordInput({ id: fid, name, value, placeholder, autocomplete, attrs: `${required ? 'required' : ''} ${attrs}` });
   } else {
     const extra = raw([min !== null ? `min="${esc(min)}"` : '', max !== null ? `max="${esc(max)}"` : '', step !== null ? `step="${esc(step)}"` : ''].join(' '));
     control = html`<input class="input" type="${type}" value="${value ?? ''}" placeholder="${placeholder}" autocomplete="${autocomplete}" ${extra} ${common}>`;
@@ -197,6 +209,38 @@ export function field({ label = '', name, type = 'text', value = '', required = 
     ${hint ? html`<div class="hint">${hint}</div>` : ''}
   </div>`;
 }
+
+// ---------- password fields ----------
+/**
+ * A password input with a show/hide eye inside the field. Every password or secret input in
+ * the app uses this, so they all behave the same. `attrs` is a trusted raw attribute string;
+ * `buttons` is extra markup for the same addon area (e.g. a Generate button).
+ */
+export function passwordInput({ name, id = null, value = '', placeholder = '', autocomplete = 'off', attrs = '', cls = '', what = 'password', buttons = null }) {
+  return html`<div class="input-group${buttons ? ' two' : ''}">
+    <input class="input ${cls}" type="password" data-pw ${id ? raw(`id="${esc(id)}"`) : ''} name="${name}" value="${value ?? ''}" placeholder="${placeholder}" autocomplete="${autocomplete}" spellcheck="false" autocapitalize="off" autocorrect="off" ${raw(attrs)}>
+    <div class="addon"><button type="button" class="icon-btn sm" data-pw-eye data-what="${what}" aria-label="Show ${what}" title="Show ${what}" aria-pressed="false">${icon('eye')}</button>${buttons || ''}</div>
+  </div>`;
+}
+
+// One handler for every eye button, wherever and whenever it is rendered.
+document.addEventListener('click', (e) => {
+  const b = e.target.closest('[data-pw-eye]');
+  if (!b) return;
+  const inp = b.closest('.input-group') && b.closest('.input-group').querySelector('input');
+  if (!inp) return;
+  e.preventDefault();
+  const show = inp.type === 'password';
+  // Shown passwords must never reach a spell-checking service.
+  inp.spellcheck = false;
+  inp.type = show ? 'text' : 'password';
+  const what = b.dataset.what || 'password';
+  const label = `${show ? 'Hide' : 'Show'} ${what}`;
+  b.setAttribute('aria-label', label);
+  b.title = label;
+  b.setAttribute('aria-pressed', String(show));
+  mount(b, html`${icon(show ? 'eyeOff' : 'eye')}`);
+});
 
 // ---------- small components ----------
 export function badge(text, tone = '', dot = false) {

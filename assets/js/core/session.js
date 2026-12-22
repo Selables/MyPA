@@ -11,6 +11,27 @@ let appLockHandler = null;
 let vaultLockHandler = null;
 let appLocked = false;
 
+// The app lock is remembered on this device, so reloading the page or opening a new tab shows
+// the lock screen again instead of skipping it. Only the account id is stored.
+const LOCK_KEY = 'mypa.appLocked';
+function rememberLock(locked) {
+  try {
+    if (locked) localStorage.setItem(LOCK_KEY, store.currentUid()); else localStorage.removeItem(LOCK_KEY);
+  } catch { /* storage unavailable or signed out: the lock still holds for this page */ }
+}
+function lockRemembered() {
+  try { return localStorage.getItem(LOCK_KEY) === store.currentUid(); } catch { return false; }
+}
+/** Called before a fresh sign-in, which proves the password and so ends any earlier lock. */
+export function clearRememberedLock() { try { localStorage.removeItem(LOCK_KEY); } catch { /* ignore */ } }
+
+function lockApp() {
+  appLocked = true;
+  rememberLock(true);
+  if (vault.isUnlocked()) vault.lock('app-lock');
+  if (appLockHandler) appLockHandler();
+}
+
 const bump = throttle(() => { if (!appLocked) lastActivity = Date.now(); }, 2000);
 const EVENTS = ['pointerdown', 'keydown', 'wheel', 'touchstart', 'mousemove', 'scroll'];
 
@@ -32,11 +53,7 @@ function check() {
       if (vaultLockHandler) vaultLockHandler();
     }
   }
-  if (!appLocked && p.app > 0 && idle > p.app * 60000) {
-    appLocked = true;
-    if (vault.isUnlocked()) vault.lock('app-lock');
-    if (appLockHandler) appLockHandler();
-  }
+  if (!appLocked && p.app > 0 && idle > p.app * 60000) lockApp();
 }
 
 export function startSession({ onAppLock, onVaultLock }) {
@@ -48,6 +65,8 @@ export function startSession({ onAppLock, onVaultLock }) {
   document.addEventListener('visibilitychange', check);
   clearInterval(timer);
   timer = setInterval(check, 15000);
+  // Locked when the page was last left: stay locked until the password is entered.
+  if (lockRemembered()) lockApp();
 }
 
 export function stopSession() {
@@ -56,7 +75,9 @@ export function stopSession() {
   clearInterval(timer);
   timer = null;
   appLocked = false;
+  // Signing out ends the lock: the next sign-in needs the password anyway.
+  clearRememberedLock();
 }
 
-export function unlockApp() { appLocked = false; lastActivity = Date.now(); }
+export function unlockApp() { appLocked = false; lastActivity = Date.now(); rememberLock(false); }
 export const isAppLocked = () => appLocked;

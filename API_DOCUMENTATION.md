@@ -115,6 +115,21 @@ which keeps an "Install app" button in sync.
   `formatBytes`, `safeFilename`, `downloadBlob`.
 - `openModal`, `formModal`, `confirmDialog` (optional typed confirmation), `promptDialog`,
   `toast`, `toastError`, `field`, `menu`, `donut`, `barChart`, `progressBar`, `emptyState`.
+- `passwordInput({ name, id, value, placeholder, autocomplete, attrs, cls, what, buttons })` — a
+  password field with a show/hide eye inside it (spell-check off, never trimmed). `field()` with
+  `type: 'password'` uses it. One document-level handler serves every `[data-pw-eye]` button.
+- `closeDialogs()` closes every dismissible dialog (used on navigation and on vault/app lock).
+
+## `session.js` — inactivity locks
+
+`startSession({ onAppLock, onVaultLock })`, `stopSession()`, `unlockApp()`, `isAppLocked()`,
+`clearRememberedLock()`. The app lock is remembered in `localStorage` (`mypa.appLocked` = account
+id) so a reload keeps the lock screen; sign-in and sign-out clear it.
+
+## Lock screen (`app.js`, `pages/auth.js`)
+
+`showLockScreen()` draws the lock screen; `sendResetToSelf()` emails a reset link to the signed-in
+user and records `auth.password_reset_requested`; `maskEmail(email)` gives `se••••@gmail.com`.
 
 ## Routes
 

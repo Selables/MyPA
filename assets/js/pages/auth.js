@@ -5,7 +5,8 @@ import * as store from '../core/store.js';
 import { audit } from '../core/audit.js';
 import { html, mount } from '../core/utils.js';
 import { icon } from '../core/icons.js';
-import { toast, toastError, formModal, field, setBusy, strengthMeter } from '../core/ui.js';
+import { toast, toastError, formModal, field, setBusy, strengthMeter, passwordInput } from '../core/ui.js';
+import { clearRememberedLock } from '../core/session.js';
 import { deviceTz } from '../core/time.js';
 import { mountInstallButton } from '../core/install.js';
 
@@ -60,13 +61,11 @@ function renderLogin(el, params) {
     <form class="form" data-form novalidate>
       ${field({ label: 'Email address', name: 'email', type: 'email', required: true, autocomplete: 'username', value: params.email || '', attrs: 'autofocus' })}
       <div class="field"><div class="row between"><label for="login-pw">Password</label><a href="#/forgot" class="small">Forgot password?</a></div>
-        <div class="input-group"><input class="input" id="login-pw" type="password" name="password" required autocomplete="current-password">
-        <div class="addon"><button type="button" class="icon-btn sm" data-toggle-pw aria-label="Show password">${icon('eye')}</button></div></div></div>
+        ${passwordInput({ id: 'login-pw', name: 'password', autocomplete: 'current-password', attrs: 'required' })}</div>
       ${field({ label: 'Keep me signed in on this device', name: 'remember', type: 'checkbox', value: true })}
       <button class="btn btn-primary btn-lg btn-block" type="submit">Sign in</button>
     </form>
     <div class="auth-switch">New to MY P.A.? <a href="#/register">Create an account</a></div>`));
-  wirePwToggle(el);
   el.querySelector('[data-form]').addEventListener('submit', async (e) => {
     e.preventDefault();
     const f = e.target;
@@ -74,6 +73,8 @@ function renderLogin(el, params) {
     const btn = f.querySelector('[type=submit]');
     setBusy(btn, true);
     try {
+      // A fresh sign-in replaces any inactivity lock left over from an earlier visit.
+      clearRememberedLock();
       await A.setPersistence(auth, f.remember.checked ? A.indexedDBLocalPersistence : A.browserSessionPersistence);
       try {
         await A.signInWithEmailAndPassword(auth, f.email.value.trim(), f.password.value);
@@ -97,15 +98,13 @@ function renderRegister(el) {
       ${field({ label: 'Full name', name: 'name', required: true, autocomplete: 'name', attrs: 'maxlength="80" autofocus' })}
       ${field({ label: 'Email address', name: 'email', type: 'email', required: true, autocomplete: 'email' })}
       <div class="field"><label for="reg-pw">Password <span class="req">*</span></label>
-        <div class="input-group"><input class="input" id="reg-pw" type="password" name="password" required autocomplete="new-password">
-        <div class="addon"><button type="button" class="icon-btn sm" data-toggle-pw aria-label="Show password">${icon('eye')}</button></div></div>
+        ${passwordInput({ id: 'reg-pw', name: 'password', autocomplete: 'new-password', attrs: 'required' })}
         <div data-meter>${strengthMeter('')}</div><div data-rules>${passwordRules('')}</div></div>
       ${field({ label: 'Confirm password', name: 'confirm', type: 'password', required: true, autocomplete: 'new-password' })}
       ${field({ label: 'I understand that my data is private to my account and that I am responsible for keeping my password safe.', name: 'agree', type: 'checkbox' })}
       <button class="btn btn-primary btn-lg btn-block" type="submit">Create account</button>
     </form>
     <div class="auth-switch">Already have an account? <a href="#/login">Sign in</a></div>`));
-  wirePwToggle(el);
   const f = el.querySelector('[data-form]');
   f.password.addEventListener('input', () => {
     mount(el.querySelector('[data-meter]'), strengthMeter(f.password.value));
@@ -162,18 +161,6 @@ function renderForgot(el, params) {
   });
 }
 
-function wirePwToggle(el) {
-  el.querySelectorAll('[data-toggle-pw]').forEach((b) => {
-    b.onclick = () => {
-      const inp = b.closest('.input-group').querySelector('input');
-      const show = inp.type === 'password';
-      inp.type = show ? 'text' : 'password';
-      mount(b, html`${icon(show ? 'eyeOff' : 'eye')}`);
-      b.setAttribute('aria-label', show ? 'Hide password' : 'Show password');
-    };
-  });
-}
-
 /** Second step of sign-in when the account has an authenticator app enrolled. */
 export function mfaChallenge(resolver) {
   const hint = resolver.hints.find((h) => h.factorId === A.TotpMultiFactorGenerator.FACTOR_ID) || resolver.hints[0];
@@ -190,6 +177,27 @@ export function mfaChallenge(resolver) {
     });
     m.done.then((v) => { if (v === null) reject(Object.assign(new Error('cancelled'), { userMessage: 'Two-factor verification was cancelled.' })); });
   });
+}
+
+/** "se•••••@gmail.com": enough to recognise the inbox without showing the whole address. */
+export function maskEmail(email) {
+  const at = String(email || '').lastIndexOf('@');
+  if (at < 1) return '•••';
+  const user = email.slice(0, at);
+  return user.slice(0, Math.min(2, user.length - 1)) + '•'.repeat(Math.max(3, Math.min(8, user.length - 2))) + email.slice(at);
+}
+
+/**
+ * Emails a password-reset link to the signed-in user's own address, so someone who forgot
+ * their password on the lock screen can recover without signing out first. Resolves with the
+ * address it was sent to.
+ */
+export async function sendResetToSelf() {
+  const email = auth.currentUser && auth.currentUser.email;
+  if (!email) throw Object.assign(new Error('no email'), { userMessage: 'This account has no email address to send a reset link to.' });
+  await A.sendPasswordResetEmail(auth, email);
+  audit('auth.password_reset_requested', 'account').catch(() => {});
+  return email;
 }
 
 /** Confirms the current user's password (and second factor, if enrolled). */

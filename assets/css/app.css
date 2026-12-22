@@ -282,6 +282,12 @@ svg.icon { width: 18px; height: 18px; flex: none; stroke: currentColor; fill: no
 .input-group .input { padding-right: 44px; }
 .input-group.two .input { padding-right: 80px; }
 .input-group .addon { position: absolute; right: 4px; display: flex; gap: 2px; }
+.input-group .input[data-pw] { width: 100%; }
+/* Hide the browser's own reveal button (Edge) so each password field has exactly one eye. */
+.input[data-pw]::-ms-reveal, .input[data-pw]::-ms-clear { display: none; }
+.link-btn { background: none; border: 0; padding: 2px 0; color: var(--primary); font: inherit; font-weight: 500; cursor: pointer; }
+.link-btn:hover:not(:disabled) { text-decoration: underline; }
+.link-btn:disabled { color: var(--text-3); cursor: default; }
 .input-icon { position: relative; }
 .input-icon svg.icon { position: absolute; left: 11px; top: 50%; transform: translateY(-50%); color: var(--text-3); pointer-events: none; }
 .input-icon .input { padding-left: 36px; }
@@ -470,6 +476,9 @@ dialog.modal::backdrop { background: rgba(8, 12, 24, .55); backdrop-filter: blur
 /* lock screen */
 .lockscreen { position: fixed; inset: 0; z-index: 900; display: grid; place-items: center; padding: 20px; background: radial-gradient(900px 500px at 20% 10%, rgba(99,102,241,.35), transparent 60%), var(--bg); }
 .lockscreen .card { width: min(400px, 100%); padding: 28px; text-align: center; }
+.lockscreen .lock-forgot { display: flex; justify-content: flex-end; margin-top: -4px; }
+.lockscreen .lock-reset { text-align: left; }
+.lockscreen [data-reset-msg]:empty { display: none; }
 
 /* ---------- calendar ---------- */
 .cal-toolbar { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 16px; }

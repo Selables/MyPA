@@ -4,7 +4,7 @@ import * as vault from '../core/crypto.js';
 import { audit } from '../core/audit.js';
 import { html, raw, mount, sortBy, matches, safeHref, hostOf, colorFor, parseTags } from '../core/utils.js';
 import { icon } from '../core/icons.js';
-import { openModal, formModal, field, toast, toastError, emptyState, menu, strengthMeter, passwordStrength, badge, donut } from '../core/ui.js';
+import { openModal, formModal, field, toast, toastError, emptyState, menu, strengthMeter, passwordStrength, badge, donut, passwordInput } from '../core/ui.js';
 import { fmtDate, fmtDateTime, fmtRelative } from '../core/time.js';
 import { APP } from '../config.js';
 import { gate, unlockedHeader, wireLock, saveEntry, confirmTrash, secretKit, attachmentsBlock, credentialHealth, customFieldRow, readCustomFields, wireCustomFields, FIELD_TYPES } from './vault-common.js';
@@ -188,8 +188,8 @@ export function editCredential(id) {
         ${field({ label: 'Website or app address', name: 'url', type: 'url', value: d.url || '', placeholder: 'https://' })}</div>
       ${field({ label: 'Username or email', name: 'username', value: d.username || '', attrs: 'maxlength="200" autocomplete="off"' })}
       <div class="field"><label for="cred-pw">Password</label>
-        <div class="input-group two"><input class="input secret" id="cred-pw" type="password" name="password" value="${d.password || ''}" autocomplete="new-password" maxlength="500">
-          <div class="addon"><button type="button" class="icon-btn sm" data-show aria-label="Show password">${icon('eye', 'sm')}</button><button type="button" class="icon-btn sm" data-gen aria-label="Generate password" title="Generate">${icon('wand', 'sm')}</button></div></div>
+        ${passwordInput({ id: 'cred-pw', name: 'password', value: d.password || '', cls: 'secret', autocomplete: 'new-password', attrs: 'maxlength="500"',
+          buttons: html`<button type="button" class="icon-btn sm" data-gen aria-label="Generate password" title="Generate">${icon('wand')}</button>` })}
         <div data-meter>${strengthMeter(d.password || '')}</div></div>
       <div class="form-row">${field({ label: 'Category', name: 'category', type: 'select', options: CRED_CATEGORIES, value: d.category || 'Personal' })}
         ${field({ label: 'Remind me to change it', name: 'rotateDays', type: 'select', options: ROTATE, value: String(d.rotateDays || 0) })}</div>
@@ -202,10 +202,13 @@ export function editCredential(id) {
       wireCustomFields(api.dlg);
       const pw = f.password;
       pw.addEventListener('input', () => mount(api.dlg.querySelector('[data-meter]'), strengthMeter(pw.value)));
-      api.dlg.querySelector('[data-show]').onclick = (ev) => { pw.type = pw.type === 'password' ? 'text' : 'password'; mount(ev.currentTarget, html`${icon(pw.type === 'password' ? 'eye' : 'eyeOff', 'sm')}`); };
       api.dlg.querySelector('[data-gen]').onclick = async () => {
         const v = await generatorModal();
-        if (v) { pw.value = v; pw.type = 'text'; pw.dispatchEvent(new Event('input')); }
+        if (!v) return;
+        pw.value = v;
+        pw.dispatchEvent(new Event('input'));
+        // Show the new password once, through the eye so its icon and label stay in step.
+        if (pw.type === 'password') pw.closest('.input-group').querySelector('[data-pw-eye]').click();
       };
     },
     onSubmit: async (f) => {

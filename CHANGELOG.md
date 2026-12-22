@@ -2,6 +2,31 @@
 
 All notable changes to MY P.A. are recorded here. Versions follow semantic versioning.
 
+## [1.2.0] — 2026-12-22
+
+### Added
+- **Forgot password on the lock screen.** It emails a reset link to the account's own address
+  (shown masked, e.g. `se••••@gmail.com`) without signing out. After choosing a new password from
+  the email, entering it on the lock screen unlocks the app. The vault master password is not
+  affected. Resending is limited to once a minute.
+- **Show/hide eye in every password field**: sign-in, registration, lock screen, password
+  confirmations, change password, vault master password (unlock, create, change, recover),
+  saved passwords, and secret fields in vault records. One shared component, so new password
+  fields get it automatically.
+
+### Changed
+- The inactivity lock now survives a page reload or a new tab on the same device; before, reloading
+  the page skipped the lock screen. Signing in again or signing out ends the lock.
+
+### Fixed
+- Passwords shown with the eye are read exactly as typed (they were trimmed while visible), and
+  spell-check is off for them, so a visible password is never sent to a spelling service.
+- A form opened from a link (for example "Add password") no longer reopens after unlocking the vault.
+- Open windows close when the vault or the app locks and when you change page, so decrypted
+  details never stay on screen.
+- After the vault locks, the upload progress panel shows "Encrypted file" instead of a secret
+  file's real name.
+
 ## [1.1.0] — 2026-12-17
 
 ### Added

@@ -15,3 +15,6 @@ serviceAccount*.json
 
 # The original brief is not part of the app
 Prompt.txt
+
+# Local test values
+*.local.*
